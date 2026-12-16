@@ -1,0 +1,16 @@
+{
+  "id": "hello",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "name": {
+    "en": "Hello",
+    "zh-TW": "哈囉"
+  },
+  "description": {
+    "en": "Sample plugin: replies to /hello.",
+    "zh-TW": "範例插件：回應 /hello 指令。"
+  },
+  "author": "ModDiscordBot",
+  "intents": ["Guilds"],
+  "permissions": ["SendMessages"]
+}

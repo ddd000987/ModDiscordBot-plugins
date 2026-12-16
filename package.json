@@ -1,0 +1,23 @@
+{
+  "name": "moddiscordbot-plugins",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "test": "node --test \"plugins/*/test/**/*.test.ts\" \"scripts/test/**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@moddiscordbot/sdk": "link:../ModDiscordBot/packages/sdk",
+    "@types/node": "^24.0.0",
+    "cordis": "4.0.0-rc.15",
+    "discord.js": "^14.28.1",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "typescript": "^5.9.0"
+  }
+}

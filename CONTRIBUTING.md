@@ -1,0 +1,127 @@
+# Contributing to ModDiscordBot Plugins
+
+This repository holds the source code for plugins published to the ModDiscordBot plugin store.
+
+## Plugin Layout
+
+Each plugin lives in its own folder under `plugins/<id>/`:
+
+```text
+plugins/<id>/
+  plugin.json        Manifest (`id` must match the folder name; `main` is ignored by the build and set to "index.js")
+  src/index.ts       Entry point (or `src/index.js`), default export = `definePlugin({...})`
+  lang/*.json        Optional translation files imported by source (bundled into `index.js`)
+  test/*.test.ts     Optional unit tests run with `node:test`
+  README.md          Optional documentation copied into the built zip
+  package.json       Optional, only if the plugin needs its own npm dependencies (bundled by esbuild)
+```
+
+### Manifest (`plugin.json`)
+
+The build validates `plugin.json` using the same schema as `@moddiscordbot/core`:
+
+- `id`: lowercase `[a-z0-9][a-z0-9-]*`, must equal the folder name.
+- `version`: strict `x.y.z` semver string.
+- `apiVersion`: must equal `1` (`API_VERSION` from `@moddiscordbot/sdk`).
+- `name` and `description`: localized objects with at least an `en` non-empty string (e.g. `{ "en": "Hello", "zh-TW": "哈囉" }`).
+- `author` (optional): string.
+- `intents` (optional): array of `discord.js` `GatewayIntentBits` names (e.g. `["Guilds"]`).
+- `permissions` (optional): array of `discord.js` `PermissionFlagsBits` names (e.g. `["SendMessages"]`).
+- `dependencies` (optional): map of plugin id to semver range.
+
+`main` is forced to `"index.js"` in the built output regardless of what is in source `plugin.json`.
+
+## Writing a Plugin with the SDK
+
+Import from `@moddiscordbot/sdk` (and `discord.js` if needed). At runtime, the host app provides shared copies of `cordis`, `discord.js`, `@discordjs/*`, and `@moddiscordbot/sdk`.
+
+```ts
+import path from 'node:path';
+import { definePlugin } from '@moddiscordbot/sdk';
+import { SlashCommandBuilder } from 'discord.js';
+
+export default definePlugin({
+  name: 'my-plugin',
+  inject: ['discord'],
+  apply(ctx) {
+    // Persistent plugin data directory: <data>/plugin-data/<id>/
+    const dataDir = path.join(ctx.paths.data, 'plugin-data', 'my-plugin');
+
+    // Register slash commands (automatically removed on unload)
+    ctx.discord.command({
+      data: new SlashCommandBuilder()
+        .setName('ping')
+        .setDescription('Check bot latency')
+        .toJSON(),
+      execute: async (interaction) => {
+        // Always read ctx.discord.client fresh inside handlers!
+        const ping = ctx.discord.client.ws.ping;
+        await interaction.reply(`Pong! (${ping}ms)`);
+      },
+    });
+
+    // Listen to discord.js client events (automatically removed on unload)
+    ctx.discord.on('messageCreate', (message) => {
+      if (message.author.bot) return;
+      // Handle message using dataDir or ctx.discord.client
+    });
+  },
+});
+```
+
+### Important Runtime Rules
+
+- **Always access `ctx.discord.client` fresh** when you need the client. After a reconnect, the core replaces the underlying `Client` instance, so caching `const client = ctx.discord.client` inside `apply()` will hold a stale client.
+- **Use `ctx.discord.on(...)` instead of `ctx.discord.client.on(...)`** so listeners survive reconnects and are automatically cleaned up when your plugin unloads.
+- **Store persistent files under `path.join(ctx.paths.data, 'plugin-data', '<id>')`**. Do not write into the plugin install folder.
+- **TypeScript runs directly on Node 24** with type stripping (`erasableSyntaxOnly: true`, `verbatimModuleSyntax: true`, explicit `.ts` extensions on relative imports).
+
+## Internationalization (i18n)
+
+Use `createTranslator` from `@moddiscordbot/sdk` together with JSON files in `lang/`:
+
+```ts
+import { createTranslator } from '@moddiscordbot/sdk';
+import en from '../lang/en.json' with { type: 'json' };
+import zhTW from '../lang/zh-TW.json' with { type: 'json' };
+
+const t = createTranslator({ en, 'zh-TW': zhTW });
+
+// Inside a command handler:
+t(interaction.locale, 'greeting', { user: interaction.user.displayName });
+```
+
+`en` is required and acts as the fallback for unknown locales or missing keys. Traditional Chinese locales (`zh-TW`, `zh-HK`, `zh-MO`, `zh-Hant*`) automatically map to `zh-TW` when provided. esbuild bundles imported JSON files directly into `index.js`.
+
+## Testing
+
+Write tests under `plugins/<id>/test/*.test.ts` using Node's built-in `node:test` and `node:assert/strict` modules.
+
+```sh
+pnpm typecheck
+pnpm test
+```
+
+## Building
+
+Build all plugins or a single plugin locally:
+
+```sh
+pnpm build
+pnpm build --only hello
+```
+
+The build writes:
+
+- `dist/plugins/<id>/index.js`, `plugin.json`, and `README.md` (if present)
+- `dist/zips/<id>-<version>.zip` (deterministic archive with files at zip root)
+- `dist/index.json` (store catalog with `size`, `sha256`, and download `url`)
+
+`cordis`, `discord.js`, `@discordjs/*`, and `@moddiscordbot/sdk` are kept external; all other imports (including `lang/*.json` and any plugin-local dependencies) are bundled into `index.js`.
+
+## Releasing
+
+1. Bump `version` in `plugins/<id>/plugin.json` whenever a plugin's built output changes.
+2. Open a pull request. The CI workflow runs typecheck, tests, and a full build.
+3. Once merged to `main`, the Release workflow builds all plugins and publishes new `.zip` archives plus the updated `index.json` to the `store` GitHub Release.
+4. **Never reuse a published version.** If a plugin's zip changed without a version bump, the publish step fails to protect existing installations and sha256 verification.

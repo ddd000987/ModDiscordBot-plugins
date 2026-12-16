@@ -1,0 +1,71 @@
+name: Release Plugin Store
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'plugins/**'
+      - 'scripts/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: plugin-store-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout plugin store repo
+        uses: actions/checkout@v4
+        with:
+          path: ModDiscordBot-plugins
+
+      - name: Checkout core repo
+        uses: actions/checkout@v4
+        with:
+          repository: ddd000987/ModDiscordBot
+          path: ModDiscordBot
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install core dependencies
+        working-directory: ModDiscordBot
+        run: pnpm install --frozen-lockfile
+
+      - name: Build SDK
+        working-directory: ModDiscordBot
+        run: pnpm --filter @moddiscordbot/sdk build
+
+      - name: Install plugin store dependencies
+        working-directory: ModDiscordBot-plugins
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        working-directory: ModDiscordBot-plugins
+        run: pnpm typecheck
+
+      - name: Test
+        working-directory: ModDiscordBot-plugins
+        run: pnpm test
+
+      - name: Build plugins
+        working-directory: ModDiscordBot-plugins
+        run: pnpm build
+
+      - name: Publish to store release
+        working-directory: ModDiscordBot-plugins
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/publish.ts
