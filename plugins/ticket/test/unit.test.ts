@@ -1,0 +1,451 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readdir, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { PermissionFlagsBits } from 'discord.js';
+
+import { en, zhTW } from '../src/i18n.ts';
+import { TicketStore } from '../src/store.ts';
+import {
+  createDefaultGuildData,
+  createDefaultSettings,
+  normalizeGuildData,
+  validateCustomId,
+  validateHexColor,
+  validateIdleHours,
+  validateMaxOpen,
+  validateWarnHours,
+} from '../src/settings.ts';
+import {
+  chooseCategory,
+  closedTicketName,
+  formatTicketNumber,
+  MAX_CHANNELS_PER_CATEGORY,
+  openTicketName,
+  transcriptFilename,
+} from '../src/names.ts';
+import { isStaff, resolveSupportRoles } from '../src/staff.ts';
+import { checkUserTicketLimit } from '../src/open.ts';
+import { escapeHtml, renderTranscriptHtml } from '../src/transcript.ts';
+import { evaluateAutoClose, HOUR_MS } from '../src/autoclose.ts';
+import { buildPanelPayload } from '../src/panel.ts';
+
+describe('i18n locale parity', () => {
+  it('en and zh-TW have identical key sets and non-empty values', () => {
+    const enKeys = Object.keys(en).sort();
+    const zhKeys = Object.keys(zhTW).sort();
+    assert.deepEqual(enKeys, zhKeys);
+    for (const key of enKeys) {
+      assert.ok((en as Record<string, string>)[key].trim().length > 0, `Empty en key: ${key}`);
+      assert.ok((zhTW as Record<string, string>)[key].trim().length > 0, `Empty zh-TW key: ${key}`);
+    }
+  });
+});
+
+describe('store defaults, migration, and atomic write', () => {
+  it('fills missing/unknown fields with defaults on load and writes atomically', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'ticket-store-'));
+    try {
+      const store = new TicketStore(root);
+      const guildId = '123456789';
+
+      // Initial load creates defaults
+      const fresh = await store.get(guildId);
+      assert.equal(fresh.version, 1);
+      assert.equal(fresh.counter, 0);
+      assert.equal(fresh.settings.mode, 'channel');
+      assert.equal(fresh.settings.maxOpenPerUser, 1);
+      assert.equal(fresh.settings.autoCloseIdleHours, 48);
+      assert.equal(fresh.settings.autoCloseWarnHours, 12);
+      assert.equal(fresh.settings.formQuestions.length, 2);
+
+      // Save and ensure no stray .tmp files remain
+      fresh.counter = 7;
+      fresh.settings.mode = 'thread';
+      await store.save(guildId, fresh);
+
+      const dir = join(root, 'plugin-data', 'ticket');
+      const files = await readdir(dir);
+      assert.deepEqual(files, [`${guildId}.json`]);
+
+      // Reload from disk in a new store instance
+      const store2 = new TicketStore(root);
+      const reloaded = await store2.get(guildId);
+      assert.equal(reloaded.counter, 7);
+      assert.equal(reloaded.settings.mode, 'thread');
+
+      // Partial/legacy JSON migration fills missing fields safely
+      const partialGuild = '999';
+      await mkdir(dir, { recursive: true });
+      await writeFile(
+        join(dir, `${partialGuild}.json`),
+        JSON.stringify({
+          counter: 3,
+          settings: {
+            mode: 'invalid-mode',
+            maxOpenPerUser: 99,
+            autoCloseIdleHours: 24,
+            autoCloseWarnHours: 40, // exceeds idle -> clamped/defaulted
+            panel: { color: 'not-a-hex' },
+          },
+          tickets: {
+            ch1: { number: 3, openerId: 'u1' },
+            bad: { number: -1 },
+          },
+        }),
+        'utf8',
+      );
+
+      const migrated = await store2.get(partialGuild);
+      assert.equal(migrated.version, 1);
+      assert.equal(migrated.counter, 3);
+      assert.equal(migrated.settings.mode, 'channel');
+      assert.equal(migrated.settings.maxOpenPerUser, 1);
+      assert.equal(migrated.settings.autoCloseIdleHours, 24);
+      assert.equal(migrated.settings.autoCloseWarnHours, 12);
+      assert.equal(migrated.settings.panel.color, '#5865F2');
+      assert.ok(migrated.tickets.ch1);
+      assert.equal(migrated.tickets.ch1.status, 'open');
+      assert.equal(migrated.tickets.bad, undefined);
+
+      // Verify normalizeGuildData on null/garbage
+      const fromNull = normalizeGuildData(null);
+      assert.equal(fromNull.version, 1);
+      assert.equal(fromNull.counter, 0);
+
+      // Verify written JSON is valid
+      const raw = await readFile(join(dir, `${guildId}.json`), 'utf8');
+      assert.equal(JSON.parse(raw).counter, 7);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('ticket naming and counter', () => {
+  it('formats 4-digit numbers and grows past 9999', () => {
+    assert.equal(formatTicketNumber(1), '0001');
+    assert.equal(formatTicketNumber(42), '0042');
+    assert.equal(formatTicketNumber(9999), '9999');
+    assert.equal(formatTicketNumber(10000), '10000');
+    assert.equal(openTicketName(1), 'ticket-0001');
+    assert.equal(closedTicketName(1), 'closed-0001');
+    assert.equal(openTicketName(12345), 'ticket-12345');
+    assert.equal(closedTicketName(12345), 'closed-12345');
+    assert.equal(transcriptFilename(1), 'transcript-ticket-0001.html');
+  });
+});
+
+describe('category overflow choice', () => {
+  it('uses preferred category when it exists and is not full', () => {
+    const choice = chooseCategory(
+      [{ id: 'c1', name: 'Support', childCount: 10 }],
+      'c1',
+    );
+    assert.deepEqual(choice, {
+      kind: 'existing',
+      id: 'c1',
+      name: 'Support',
+      saveAsDefault: false,
+    });
+  });
+
+  it('creates or reuses "Tickets" when preferred is missing/deleted', () => {
+    const createNew = chooseCategory([], null);
+    assert.deepEqual(createNew, {
+      kind: 'create',
+      name: 'Tickets',
+      saveAsDefault: true,
+    });
+
+    const reuse = chooseCategory(
+      [{ id: 'c1', name: 'Tickets', childCount: 5 }],
+      'deleted-id',
+    );
+    assert.deepEqual(reuse, {
+      kind: 'existing',
+      id: 'c1',
+      name: 'Tickets',
+      saveAsDefault: true,
+    });
+  });
+
+  it('overflows to "<name> 2", "<name> 3" when categories hit 50 channels', () => {
+    const choice2 = chooseCategory(
+      [{ id: 'c1', name: 'Tickets', childCount: MAX_CHANNELS_PER_CATEGORY }],
+      'c1',
+    );
+    assert.deepEqual(choice2, {
+      kind: 'create',
+      name: 'Tickets 2',
+      saveAsDefault: false,
+    });
+
+    const choice3 = chooseCategory(
+      [
+        { id: 'c1', name: 'Tickets', childCount: MAX_CHANNELS_PER_CATEGORY },
+        { id: 'c2', name: 'Tickets 2', childCount: MAX_CHANNELS_PER_CATEGORY },
+        { id: 'c3', name: 'Tickets 3', childCount: 12 },
+      ],
+      'c1',
+    );
+    assert.deepEqual(choice3, {
+      kind: 'existing',
+      id: 'c3',
+      name: 'Tickets 3',
+      saveAsDefault: false,
+    });
+  });
+});
+
+describe('staff check', () => {
+  it('recognizes ManageChannels, per-type support roles, and global fallback', () => {
+    const settings = createDefaultSettings();
+    settings.supportRoleIds = ['r-global'];
+    settings.types = [
+      {
+        id: 't1',
+        label: 'Billing',
+        emoji: null,
+        description: null,
+        supportRoleIds: ['r-billing'],
+        categoryId: null,
+      },
+      {
+        id: 't2',
+        label: 'General',
+        emoji: null,
+        description: null,
+        supportRoleIds: [],
+        categoryId: null,
+      },
+    ];
+
+    assert.deepEqual(resolveSupportRoles(settings, 't1'), ['r-billing']);
+    assert.deepEqual(resolveSupportRoles(settings, 't2'), ['r-global']);
+    assert.deepEqual(resolveSupportRoles(settings, null), ['r-global']);
+
+    const admin = {
+      permissions: { has: (p: bigint) => p === PermissionFlagsBits.ManageChannels },
+      roles: [] as string[],
+    };
+    const globalStaff = { permissions: { has: () => false }, roles: ['r-global'] };
+    const billingStaff = { permissions: { has: () => false }, roles: ['r-billing'] };
+    const regularUser = { permissions: { has: () => false }, roles: ['r-member'] };
+
+    assert.equal(isStaff(admin, settings, 't1'), true);
+    assert.equal(isStaff(billingStaff, settings, 't1'), true);
+    assert.equal(isStaff(globalStaff, settings, 't1'), false); // overridden by t1
+    assert.equal(isStaff(globalStaff, settings, 't2'), true); // fallback to global
+    assert.equal(isStaff(regularUser, settings, 't2'), false);
+  });
+});
+
+describe('per-user open ticket limit', () => {
+  it('counts only open tickets and respects maxOpenPerUser', () => {
+    const data = createDefaultGuildData();
+    data.settings.maxOpenPerUser = 2;
+    data.tickets = {
+      ch1: {
+        number: 1,
+        openerId: 'u1',
+        typeId: null,
+        status: 'open',
+        claimedBy: null,
+        createdAt: 1,
+        closedAt: null,
+        closedBy: null,
+        lastActivityAt: 1,
+        warnedAt: null,
+        formAnswers: [],
+        welcomeMessageId: null,
+        mode: 'channel',
+      },
+      ch2: {
+        number: 2,
+        openerId: 'u1',
+        typeId: null,
+        status: 'closed',
+        claimedBy: null,
+        createdAt: 2,
+        closedAt: 3,
+        closedBy: 'staff1',
+        lastActivityAt: 2,
+        warnedAt: null,
+        formAnswers: [],
+        welcomeMessageId: null,
+        mode: 'channel',
+      },
+    };
+
+    assert.deepEqual(checkUserTicketLimit(data, 'u1'), { allowed: true });
+
+    data.tickets.ch3 = { ...data.tickets.ch1, number: 3, status: 'open' };
+    const blocked = checkUserTicketLimit(data, 'u1');
+    assert.equal(blocked.allowed, false);
+    if (!blocked.allowed) {
+      assert.equal(blocked.max, 2);
+      assert.deepEqual(blocked.existingChannelIds.sort(), ['ch1', 'ch3']);
+    }
+  });
+});
+
+describe('settings validation', () => {
+  it('validates hex colour, ranges, and customId length', () => {
+    assert.equal(validateHexColor('#5865f2'), '#5865F2');
+    assert.equal(validateHexColor('00ffaa'), '#00FFAA');
+    assert.equal(validateHexColor('#fff'), null);
+    assert.equal(validateHexColor('zzzzzz'), null);
+
+    assert.equal(validateMaxOpen('1'), 1);
+    assert.equal(validateMaxOpen('10'), 10);
+    assert.equal(validateMaxOpen('0'), null);
+    assert.equal(validateMaxOpen('11'), null);
+    assert.equal(validateMaxOpen('1.5'), null);
+
+    assert.equal(validateIdleHours('1'), 1);
+    assert.equal(validateIdleHours('720'), 720);
+    assert.equal(validateIdleHours('0'), null);
+    assert.equal(validateIdleHours('721'), null);
+
+    assert.equal(validateWarnHours('0', 48), 0);
+    assert.equal(validateWarnHours('48', 48), 48);
+    assert.equal(validateWarnHours('49', 48), null);
+    assert.equal(validateWarnHours('-1', 48), null);
+
+    assert.equal(validateCustomId('ticket:open'), true);
+    assert.equal(validateCustomId('a'.repeat(100)), true);
+    assert.equal(validateCustomId('a'.repeat(101)), false);
+    assert.equal(validateCustomId(''), false);
+
+    // Panel customIds stay <= 100 chars even with max-length type IDs
+    const settings = createDefaultSettings();
+    settings.types = [
+      {
+        id: 't'.repeat(32),
+        label: 'Test',
+        emoji: null,
+        description: null,
+        supportRoleIds: [],
+        categoryId: null,
+      },
+    ];
+    const panel = buildPanelPayload(settings, 'en');
+    const json = panel.components[0].toJSON() as { components: Array<{ custom_id?: string }> };
+    assert.ok(json.components[0].custom_id);
+    assert.equal(validateCustomId(json.components[0].custom_id), true);
+  });
+});
+
+describe('transcript HTML escaping', () => {
+  it('escapes HTML special characters and blocks javascript: URLs', () => {
+    assert.equal(escapeHtml(`<script>"&'</script>`), '&lt;script&gt;&quot;&amp;&#39;&lt;/script&gt;');
+
+    const html = renderTranscriptHtml(
+      {
+        guildName: 'Guild <A&B>',
+        channelName: 'ticket-0001',
+        ticketNumber: 1,
+        openerLabel: '<b>opener</b>',
+        typeLabel: '"Billing"',
+        openedAt: 1_700_000_000_000,
+        closedAt: 1_700_003_600_000,
+        closedByLabel: 'staff<1>',
+        claimedByLabel: 'None',
+      },
+      [
+        {
+          id: 'm1',
+          authorTag: '<img src=x onerror=alert(1)>',
+          authorBot: false,
+          createdTimestamp: 1_700_000_100_000,
+          content: 'Hello <script>alert(1)</script>',
+          attachments: [
+            { name: 'evil"name.txt', url: 'javascript:alert(1)' },
+            { name: 'ok.png', url: 'https://cdn.example.com/a.png?x=1&y=2' },
+          ],
+          embeds: [{ title: '<b>Embed</b>', description: 'Line 1\n<script>' }],
+        },
+      ],
+    );
+
+    assert.equal(html.includes('<script>alert(1)</script>'), false);
+    assert.equal(html.includes('<img src=x'), false);
+    assert.equal(html.includes('javascript:alert(1)'), false);
+    assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+    assert.ok(html.includes('https://cdn.example.com/a.png?x=1&amp;y=2'));
+    assert.ok(html.includes('Guild &lt;A&amp;B&gt;'));
+  });
+});
+
+describe('auto-close decision', () => {
+  it('returns none, warn, or close based on timestamps and settings', () => {
+    const base = 1_700_000_000_000;
+    const settings = {
+      autoCloseEnabled: true,
+      autoCloseIdleHours: 48,
+      autoCloseWarnHours: 12,
+    };
+
+    // Too early -> none
+    assert.deepEqual(
+      evaluateAutoClose(
+        { status: 'open', lastActivityAt: base, warnedAt: null },
+        settings,
+        base + 30 * HOUR_MS,
+      ),
+      { action: 'none' },
+    );
+
+    // At 36h (12h remaining) -> warn
+    assert.deepEqual(
+      evaluateAutoClose(
+        { status: 'open', lastActivityAt: base, warnedAt: null },
+        settings,
+        base + 36 * HOUR_MS,
+      ),
+      { action: 'warn', remainingHours: 12 },
+    );
+
+    // Already warned in this idle period -> none
+    assert.deepEqual(
+      evaluateAutoClose(
+        { status: 'open', lastActivityAt: base, warnedAt: base + 36 * HOUR_MS },
+        settings,
+        base + 40 * HOUR_MS,
+      ),
+      { action: 'none' },
+    );
+
+    // At 48h -> close
+    assert.deepEqual(
+      evaluateAutoClose(
+        { status: 'open', lastActivityAt: base, warnedAt: base + 36 * HOUR_MS },
+        settings,
+        base + 48 * HOUR_MS,
+      ),
+      { action: 'close' },
+    );
+
+    // Disabled -> none
+    assert.deepEqual(
+      evaluateAutoClose(
+        { status: 'open', lastActivityAt: base, warnedAt: null },
+        { ...settings, autoCloseEnabled: false },
+        base + 100 * HOUR_MS,
+      ),
+      { action: 'none' },
+    );
+
+    // Already closed -> none
+    assert.deepEqual(
+      evaluateAutoClose(
+        { status: 'closed', lastActivityAt: base, warnedAt: null },
+        settings,
+        base + 100 * HOUR_MS,
+      ),
+      { action: 'none' },
+    );
+  });
+});

@@ -1,0 +1,31 @@
+{
+  "id": "ticket",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "main": "index.js",
+  "name": {
+    "en": "Tickets",
+    "zh-TW": "客服工單"
+  },
+  "description": {
+    "en": "Configurable support ticket system with channel or thread modes, forms, types, transcripts, claiming, and auto-close.",
+    "zh-TW": "可自訂的客服工單系統，支援頻道或討論串模式、表單、工單類型、對話紀錄、認領與自動關閉。"
+  },
+  "author": "ModDiscordBot",
+  "intents": [
+    "Guilds",
+    "GuildMessages"
+  ],
+  "permissions": [
+    "ViewChannel",
+    "SendMessages",
+    "ReadMessageHistory",
+    "EmbedLinks",
+    "AttachFiles",
+    "ManageChannels",
+    "ManageRoles",
+    "ManageThreads",
+    "CreatePrivateThreads",
+    "SendMessagesInThreads"
+  ]
+}
