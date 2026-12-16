@@ -16,6 +16,8 @@ plugins/<id>/
   package.json       Optional, only if the plugin needs its own npm dependencies (bundled by esbuild)
 ```
 
+To start a new plugin, copy `templates/hello/` to `plugins/<id>/` and change `id` in `plugin.json`. Folders under `templates/` are typechecked but never built or published to the store.
+
 ### Manifest (`plugin.json`)
 
 The build validates `plugin.json` using the same schema as `@moddiscordbot/core`:
@@ -108,7 +110,7 @@ Build all plugins or a single plugin locally:
 
 ```sh
 pnpm build
-pnpm build --only hello
+pnpm build --only ticket
 ```
 
 The build writes:

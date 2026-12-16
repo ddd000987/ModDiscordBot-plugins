@@ -8,7 +8,6 @@ Official plugin store repository for [ModDiscordBot](https://github.com/ddd00098
 
 | Name | Description |
 | --- | --- |
-| [Hello](plugins/hello/README.md) | Sample plugin: replies to `/hello`. |
 | [Tickets](plugins/ticket/README.md) | Configurable support ticket system with channel or thread modes, forms, types, transcripts, claiming, and auto-close. |
 
 ## Installation
