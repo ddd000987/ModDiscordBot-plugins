@@ -1,0 +1,15 @@
+{
+  "name": "moddiscordbot-plugin-tts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@discordjs/voice": "0.19.2",
+    "mpg123-decoder": "1.0.3",
+    "opusscript": "0.1.1"
+  },
+  "bundledDependencies": [
+    "@discordjs/voice",
+    "opusscript"
+  ]
+}

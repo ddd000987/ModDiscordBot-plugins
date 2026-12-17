@@ -1,0 +1,168 @@
+{
+  "id": "tts",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "main": "index.js",
+  "name": {
+    "en": "Text to Speech",
+    "zh-TW": "文字轉語音"
+  },
+  "description": {
+    "en": "Join a voice channel and read text messages aloud in English or Traditional Chinese.",
+    "zh-TW": "加入語音頻道，自動以中文或英文朗讀語音頻道文字聊天室的訊息。"
+  },
+  "author": "ModDiscordBot",
+  "intents": [
+    "Guilds",
+    "GuildVoiceStates",
+    "GuildMessages",
+    "MessageContent"
+  ],
+  "permissions": [
+    "ViewChannel",
+    "Connect",
+    "Speak"
+  ],
+  "settingsNote": {
+    "en": "Use /tts join while in a voice channel to start reading messages aloud. The bot needs the Message Content intent enabled in the Discord Developer Portal to read channel messages.",
+    "zh-TW": "請先進入語音頻道再使用 /tts join 開始朗讀訊息。機器人需要在 Discord Developer Portal 開啟 Message Content Intent 才能讀取頻道訊息。"
+  },
+  "configSchema": [
+    {
+      "key": "autoLeaveSeconds",
+      "type": "number",
+      "label": {
+        "en": "Auto-leave delay (seconds)",
+        "zh-TW": "自動離開延遲（秒）"
+      },
+      "description": {
+        "en": "Seconds to wait before leaving an empty voice channel. Set to 0 to never auto-leave.",
+        "zh-TW": "語音頻道沒有真人後等待幾秒自動離開。設為 0 表示永不自動離開。"
+      },
+      "default": 30,
+      "min": 0,
+      "max": 3600,
+      "integer": true
+    },
+    {
+      "key": "maxChars",
+      "type": "number",
+      "label": {
+        "en": "Max characters per message",
+        "zh-TW": "單則訊息最大字數"
+      },
+      "description": {
+        "en": "Messages longer than this limit are truncated before speaking.",
+        "zh-TW": "超過此字數上限的訊息會在朗讀前截斷。"
+      },
+      "default": 200,
+      "min": 1,
+      "max": 1000,
+      "integer": true
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Speech language",
+        "zh-TW": "朗讀語言"
+      },
+      "description": {
+        "en": "Language used for speech synthesis, or Auto to detect Chinese vs. English per message.",
+        "zh-TW": "語音合成使用的語言；選擇「自動偵測」會依每則訊息自動切換中文或英文。"
+      },
+      "default": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "en": "Auto detect",
+            "zh-TW": "自動偵測"
+          }
+        },
+        {
+          "value": "zh-TW",
+          "label": {
+            "en": "Traditional Chinese (zh-TW)",
+            "zh-TW": "繁體中文 (zh-TW)"
+          }
+        },
+        {
+          "value": "en",
+          "label": {
+            "en": "English (en)",
+            "zh-TW": "英文 (en)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "includeSpeakerName",
+      "type": "boolean",
+      "label": {
+        "en": "Include speaker name",
+        "zh-TW": "朗讀發言者名稱"
+      },
+      "description": {
+        "en": "Prefix each spoken message with the sender's display name.",
+        "zh-TW": "在每則朗讀內容前加上發言者顯示名稱。"
+      },
+      "default": true
+    },
+    {
+      "key": "ignoreBots",
+      "type": "boolean",
+      "label": {
+        "en": "Ignore bot messages",
+        "zh-TW": "忽略機器人訊息"
+      },
+      "description": {
+        "en": "Do not read messages sent by other bots.",
+        "zh-TW": "不朗讀其他機器人發送的訊息。"
+      },
+      "default": true
+    },
+    {
+      "key": "ignoreAttachments",
+      "type": "boolean",
+      "label": {
+        "en": "Ignore messages with attachments or stickers",
+        "zh-TW": "忽略含附件或貼圖的訊息"
+      },
+      "description": {
+        "en": "Skip messages that contain uploaded files, images, or stickers.",
+        "zh-TW": "略過包含檔案、圖片或貼圖的訊息。"
+      },
+      "default": true
+    },
+    {
+      "key": "stripUrls",
+      "type": "boolean",
+      "label": {
+        "en": "Strip URLs",
+        "zh-TW": "移除網址"
+      },
+      "description": {
+        "en": "Remove http/https links from messages before reading them aloud.",
+        "zh-TW": "朗讀前自動移除訊息中的 http/https 連結。"
+      },
+      "default": true
+    },
+    {
+      "key": "maxRepeatedChars",
+      "type": "number",
+      "label": {
+        "en": "Max repeated characters",
+        "zh-TW": "連續重複字元上限"
+      },
+      "description": {
+        "en": "Collapse runs of the same character longer than this limit. Set to 0 to disable.",
+        "zh-TW": "將超過此長度的連續相同字元壓縮至上限。設為 0 表示停用。"
+      },
+      "default": 3,
+      "min": 0,
+      "max": 20,
+      "integer": true
+    }
+  ]
+}

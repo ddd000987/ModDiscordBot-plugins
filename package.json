@@ -12,12 +12,14 @@
     "typecheck": "tsc -p .github/store/tsconfig.json --noEmit"
   },
   "devDependencies": {
+    "@discordjs/voice": "0.19.2",
     "@moddiscordbot/sdk": "link:../ModDiscordBot/packages/sdk",
     "@types/node": "^24.0.0",
     "cordis": "4.0.0-rc.15",
     "discord.js": "^14.28.1",
     "esbuild": "^0.28.2",
     "fflate": "^0.8.4",
+    "mpg123-decoder": "1.0.3",
     "typescript": "^5.9.0"
   }
 }
