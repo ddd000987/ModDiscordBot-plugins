@@ -155,7 +155,7 @@ export async function runAutoCloseSweep(deps: AutoCloseDeps): Promise<void> {
             logger: deps.logger,
             now: deps.now,
           },
-          { asBot: true },
+          { asBot: true, autoClose: { nowMs } },
         );
       }
     }

@@ -507,4 +507,71 @@ describe('ticket lifecycle flows', () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+
+  it('auto-close re-checks inactivity inside mutex and skips if activity arrived in between', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'ticket-flow-ac-race-'));
+    try {
+      const store = new TicketStore(root);
+      const mutex = new GuildMutex();
+      const { guild, channels } = createFakeGuild('g-ac-race');
+      const base = 1_700_000_000_000;
+      const nowMs = base + 25 * HOUR_MS;
+
+      await store.update('g-ac-race', (d) => {
+        d.settings.autoCloseEnabled = true;
+        d.settings.autoCloseIdleHours = 24;
+        d.settings.autoCloseWarnHours = 6;
+      });
+
+      const openRes = await openTicket(guild, 'u1', null, [], {
+        store,
+        mutex,
+        now: () => base,
+      });
+      assert.equal(openRes.ok, true);
+      if (!openRes.ok) return;
+
+      const ticketChannel = channels.get(openRes.channelId)!;
+      const initialMessages = ticketChannel.sentMessages.length;
+
+      // Simulate a user message updating lastActivityAt between sweep decision and closeTicket lock
+      const origFetch = guild.channels.fetch.bind(guild.channels);
+      guild.channels.fetch = async (id?: string) => {
+        if (id === ticketChannel.id) {
+          await store.update('g-ac-race', (d) => {
+            d.tickets[ticketChannel.id].lastActivityAt = nowMs - 1000;
+            d.tickets[ticketChannel.id].warnedAt = null;
+          });
+        }
+        return origFetch(id);
+      };
+
+      const client = { guilds: { cache: new Map([[guild.id, guild]]) } };
+      await runAutoCloseSweep({
+        getClient: () => client,
+        store,
+        mutex,
+        now: () => nowMs,
+      });
+
+      // Ticket must remain open and untouched
+      const afterSweep = (await store.get('g-ac-race')).tickets[ticketChannel.id];
+      assert.equal(afterSweep.status, 'open');
+      assert.equal(ticketChannel.sentMessages.length, initialMessages);
+
+      // Direct closeTicket call with autoClose also returns not_idle
+      const direct = await closeTicket(
+        guild,
+        ticketChannel,
+        null,
+        null,
+        { store, mutex, now: () => nowMs },
+        { asBot: true, autoClose: { nowMs } },
+      );
+      assert.deepEqual(direct, { ok: false, reason: 'not_idle' });
+      assert.equal((await store.get('g-ac-race')).tickets[ticketChannel.id].status, 'open');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });

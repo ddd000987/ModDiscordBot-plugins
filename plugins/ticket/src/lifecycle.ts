@@ -11,6 +11,7 @@ import {
   type TranscriptGuildLike,
 } from './transcript.ts';
 import { postTicketLog, type LogGuildLike } from './log.ts';
+import { evaluateAutoClose } from './autoclose.ts';
 import { t } from './i18n.ts';
 
 export function isUnknownChannelError(err: unknown): boolean {
@@ -61,7 +62,7 @@ export interface LifecycleDeps {
 
 export type CloseOutcome =
   | { ok: true }
-  | { ok: false; reason: 'not_found' | 'already_closed' | 'no_permission' };
+  | { ok: false; reason: 'not_found' | 'already_closed' | 'no_permission' | 'not_idle' };
 
 export type ReopenOutcome =
   | { ok: true }
@@ -122,13 +123,20 @@ export async function closeTicket(
   actorId: string | null,
   member: StaffMemberLike | null,
   deps: LifecycleDeps,
-  options: { asBot?: boolean } = {},
+  options: { asBot?: boolean; autoClose?: { nowMs: number } } = {},
 ): Promise<CloseOutcome> {
   return deps.mutex.run(guild.id, async () => {
     const data = await deps.store.get(guild.id, guild.preferredLocale);
     const ticket = data.tickets[channel.id];
     if (!ticket) return { ok: false, reason: 'not_found' };
     if (ticket.status === 'closed') return { ok: false, reason: 'already_closed' };
+
+    if (options.autoClose) {
+      const recheck = evaluateAutoClose(ticket, data.settings, options.autoClose.nowMs);
+      if (recheck.action !== 'close') {
+        return { ok: false, reason: 'not_idle' };
+      }
+    }
 
     if (!options.asBot) {
       const isOpener = actorId !== null && actorId === ticket.openerId;
