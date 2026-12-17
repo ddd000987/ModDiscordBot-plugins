@@ -1,3 +1,4 @@
+import { RESTJSONErrorCodes } from 'discord.js';
 import type { TicketStore } from './store.ts';
 import type { GuildMutex } from './mutex.ts';
 import type { StaffMemberLike } from './staff.ts';
@@ -11,6 +12,15 @@ import {
 } from './transcript.ts';
 import { postTicketLog, type LogGuildLike } from './log.ts';
 import { t } from './i18n.ts';
+
+export function isUnknownChannelError(err: unknown): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'code' in err &&
+    (err as { code?: unknown }).code === RESTJSONErrorCodes.UnknownChannel
+  );
+}
 
 export interface LifecycleLogger {
   warn(message: string, ...args: unknown[]): void;
@@ -59,7 +69,7 @@ export type ReopenOutcome =
 
 export type DeleteOutcome =
   | { ok: true }
-  | { ok: false; reason: 'not_found' | 'staff_only' };
+  | { ok: false; reason: 'not_found' | 'staff_only' | 'delete_failed' };
 
 export type ClaimOutcome =
   | { ok: true }
@@ -332,6 +342,17 @@ export async function deleteTicket(
       return { ok: false, reason: 'staff_only' };
     }
 
+    if (typeof channel.delete === 'function') {
+      try {
+        await channel.delete();
+      } catch (err) {
+        if (!isUnknownChannelError(err)) {
+          deps.logger?.warn(`Failed to delete ticket channel ${channel.id}:`, err);
+          return { ok: false, reason: 'delete_failed' };
+        }
+      }
+    }
+
     const ticketNumber = ticket.number;
     const now = deps.now ? deps.now() : Date.now();
     delete data.tickets[channel.id];
@@ -348,14 +369,6 @@ export async function deleteTicket(
       },
       deps.logger,
     );
-
-    if (typeof channel.delete === 'function') {
-      try {
-        await channel.delete();
-      } catch (err) {
-        deps.logger?.warn(`Failed to delete ticket channel ${channel.id}:`, err);
-      }
-    }
 
     return { ok: true };
   });

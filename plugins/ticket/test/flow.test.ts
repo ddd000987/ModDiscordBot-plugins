@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ChannelType, PermissionFlagsBits } from 'discord.js';
+import { ChannelType, PermissionFlagsBits, RESTJSONErrorCodes } from 'discord.js';
 
 import { TicketStore } from '../src/store.ts';
 import { GuildMutex } from '../src/mutex.ts';
@@ -28,6 +28,7 @@ interface FakeChannel extends GuildChannelLike, Omit<TicketChannelLike, 'name' |
   addedMembers: string[];
   removedMembers: string[];
   failRename?: boolean;
+  deleteError?: unknown;
 }
 
 function createFakeGuild(guildId: string) {
@@ -71,6 +72,7 @@ function createFakeGuild(guildId: string) {
         return { id: msgId };
       },
       async delete() {
+        if (ch.deleteError) throw ch.deleteError;
         ch.deleted = true;
         channels.delete(id);
       },
@@ -380,6 +382,60 @@ describe('ticket lifecycle flows', () => {
       assert.deepEqual(deleteRes, { ok: true });
       assert.equal(thread.deleted, true);
       assert.equal((await store.get('g-thread')).tickets[thread.id], undefined);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('deleteTicket keeps record on delete failure and drops record on UnknownChannel (10003)', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'ticket-flow-del-'));
+    try {
+      const store = new TicketStore(root);
+      const mutex = new GuildMutex();
+      const { guild, channels, makeChannel } = createFakeGuild('g-del');
+
+      const logChannel = makeChannel({ id: 'log-1', name: 'ticket-logs', type: ChannelType.GuildText });
+      channels.set(logChannel.id, logChannel);
+
+      await store.update('g-del', (d) => {
+        d.settings.supportRoleIds = ['role-staff'];
+        d.settings.logEnabled = true;
+        d.settings.logChannelId = logChannel.id;
+      });
+
+      const staffMember: StaffMemberLike = { permissions: { has: () => false }, roles: ['role-staff'] };
+      const openRes = await openTicket(guild, 'user-1', null, [], { store, mutex });
+      assert.equal(openRes.ok, true);
+      if (!openRes.ok) return;
+
+      const ticketChannel = channels.get(openRes.channelId)!;
+      const warnings: string[] = [];
+      const logger = { warn: (m: string) => warnings.push(m), error: () => {} };
+
+      // Non-10003 failure keeps record, logs warn, does not post deleted log
+      ticketChannel.deleteError = Object.assign(new Error('Missing Permissions'), { code: 50013 });
+      const failedRes = await deleteTicket(guild, ticketChannel, 'staff-1', staffMember, {
+        store,
+        mutex,
+        logger,
+      });
+      assert.deepEqual(failedRes, { ok: false, reason: 'delete_failed' });
+      assert.ok((await store.get('g-del')).tickets[ticketChannel.id]);
+      assert.equal(warnings.length, 1);
+      assert.equal(logChannel.sentMessages.length, 1); // only the 'opened' log
+
+      // 10003 Unknown Channel means already gone -> drops record, posts deleted log, returns ok:true
+      ticketChannel.deleteError = Object.assign(new Error('Unknown Channel'), {
+        code: RESTJSONErrorCodes.UnknownChannel,
+      });
+      const goneRes = await deleteTicket(guild, ticketChannel, 'staff-1', staffMember, {
+        store,
+        mutex,
+        logger,
+      });
+      assert.deepEqual(goneRes, { ok: true });
+      assert.equal((await store.get('g-del')).tickets[ticketChannel.id], undefined);
+      assert.equal(logChannel.sentMessages.length, 2); // 'opened' + 'deleted'
     } finally {
       await rm(root, { recursive: true, force: true });
     }

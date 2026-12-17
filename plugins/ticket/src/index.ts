@@ -497,28 +497,27 @@ export default definePlugin({
       }
 
       if (customId === 'ticket:delete:confirm') {
-        const data = await store.get(interaction.guildId, interaction.guild.preferredLocale);
-        const ticket = data.tickets[channel.id];
-        if (!ticket) {
-          await interaction.update({
-            content: t(locale, 'common.ticketNotFound'),
-            components: [],
-          });
-          return;
-        }
-        if (!isStaff(member, data.settings, ticket.typeId)) {
-          await interaction.update({
-            content: t(locale, 'common.staffOnly'),
-            components: [],
-          });
-          return;
-        }
-        await interaction.update({ content: t(locale, 'ticket.deleteDone'), components: [] });
-        await deleteTicket(guild, channel, interaction.user.id, member, {
+        await interaction.deferUpdate();
+        const outcome = await deleteTicket(guild, channel, interaction.user.id, member, {
           store,
           mutex,
           logger,
         });
+        let text: string;
+        if (outcome.ok) {
+          text = t(locale, 'ticket.deleteDone');
+        } else if (outcome.reason === 'staff_only') {
+          text = t(locale, 'common.staffOnly');
+        } else if (outcome.reason === 'delete_failed') {
+          text = t(locale, 'ticket.deleteFailed');
+        } else {
+          text = t(locale, 'common.ticketNotFound');
+        }
+        try {
+          await interaction.editReply({ content: text, components: [] });
+        } catch {
+          // Channel may already be deleted, so editing the confirmation message can fail
+        }
         return;
       }
 

@@ -57,6 +57,7 @@
 
   "ticket.deleteConfirm": "Are you sure you want to permanently delete this ticket?",
   "ticket.deleteDone": "Deleting ticket...",
+  "ticket.deleteFailed": "Failed to delete the ticket channel. Check my permissions and try again.",
 
   "ticket.claimDisabled": "Ticket claiming is currently disabled.",
   "ticket.alreadyClaimed": "This ticket is already claimed by {user}.",

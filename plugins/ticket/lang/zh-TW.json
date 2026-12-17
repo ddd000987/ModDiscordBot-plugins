@@ -57,6 +57,7 @@
 
   "ticket.deleteConfirm": "確定要永久刪除此工單嗎？",
   "ticket.deleteDone": "正在刪除工單...",
+  "ticket.deleteFailed": "無法刪除工單頻道，請檢查機器人權限後再試。",
 
   "ticket.claimDisabled": "工單認領功能目前已停用。",
   "ticket.alreadyClaimed": "此工單已由 {user} 認領。",
