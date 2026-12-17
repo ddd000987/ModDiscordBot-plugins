@@ -3,6 +3,7 @@ import type { TicketStore } from './store.ts';
 import type { GuildMutex } from './mutex.ts';
 import {
   closeTicket,
+  isUnknownChannelError,
   type LifecycleGuildLike,
   type LifecycleLogger,
   type TicketChannelLike,
@@ -100,7 +101,11 @@ export async function runAutoCloseSweep(deps: AutoCloseDeps): Promise<void> {
       let channel: TicketChannelLike | null = null;
       try {
         channel = (await guild.channels.fetch(channelId)) as TicketChannelLike | null;
-      } catch {
+      } catch (err) {
+        if (!isUnknownChannelError(err)) {
+          deps.logger?.warn(`Auto-close failed to fetch channel ${channelId}:`, err);
+          continue;
+        }
         channel = null;
       }
 

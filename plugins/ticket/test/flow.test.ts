@@ -17,6 +17,7 @@ import {
   type LifecycleGuildLike,
   type TicketChannelLike,
 } from '../src/lifecycle.ts';
+import { HOUR_MS, runAutoCloseSweep } from '../src/autoclose.ts';
 import type { StaffMemberLike } from '../src/staff.ts';
 
 interface FakeChannel extends GuildChannelLike, Omit<TicketChannelLike, 'name' | 'send'> {
@@ -436,6 +437,72 @@ describe('ticket lifecycle flows', () => {
       assert.deepEqual(goneRes, { ok: true });
       assert.equal((await store.get('g-del')).tickets[ticketChannel.id], undefined);
       assert.equal(logChannel.sentMessages.length, 2); // 'opened' + 'deleted'
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('auto-close only drops ticket record on null or UnknownChannel (10003), not transient errors', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'ticket-flow-ac-fetch-'));
+    try {
+      const store = new TicketStore(root);
+      const mutex = new GuildMutex();
+      const { guild } = createFakeGuild('g-ac-fetch');
+      const base = 1_700_000_000_000;
+
+      await store.update('g-ac-fetch', (d) => {
+        d.settings.autoCloseEnabled = true;
+        d.settings.autoCloseIdleHours = 24;
+        d.settings.autoCloseWarnHours = 6;
+        d.tickets['ch-missing'] = {
+          number: 1,
+          openerId: 'u1',
+          typeId: null,
+          status: 'open',
+          claimedBy: null,
+          createdAt: base,
+          closedAt: null,
+          closedBy: null,
+          lastActivityAt: base,
+          warnedAt: null,
+          formAnswers: [],
+          welcomeMessageId: null,
+          mode: 'channel',
+        };
+      });
+
+      const warnings: string[] = [];
+      const logger = { warn: (m: string) => warnings.push(m), error: () => {} };
+      const client = { guilds: { cache: new Map([[guild.id, guild]]) } };
+
+      // Transient API error -> warn and keep record
+      let fetchError: unknown = Object.assign(new Error('Service Unavailable'), { code: 500 });
+      guild.channels.fetch = async () => {
+        throw fetchError;
+      };
+
+      await runAutoCloseSweep({
+        getClient: () => client,
+        store,
+        mutex,
+        logger,
+        now: () => base + 25 * HOUR_MS,
+      });
+      assert.ok((await store.get('g-ac-fetch')).tickets['ch-missing']);
+      assert.equal(warnings.length, 1);
+
+      // 10003 Unknown Channel -> drop stale record
+      fetchError = Object.assign(new Error('Unknown Channel'), {
+        code: RESTJSONErrorCodes.UnknownChannel,
+      });
+      await runAutoCloseSweep({
+        getClient: () => client,
+        store,
+        mutex,
+        logger,
+        now: () => base + 25 * HOUR_MS,
+      });
+      assert.equal((await store.get('g-ac-fetch')).tickets['ch-missing'], undefined);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
