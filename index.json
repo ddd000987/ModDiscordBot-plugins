@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T11:14:23.987Z",
+  "generatedAt": "2026-12-17T12:12:54.819Z",
   "plugins": [
     {
       "id": "ticket",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "apiVersion": 1,
       "name": {
         "en": "Tickets",
@@ -31,9 +31,9 @@
         "CreatePrivateThreads",
         "SendMessagesInThreads"
       ],
-      "size": 30949,
-      "sha256": "5dbfb4e8901f5e5ea94d6f8420329322a7a76e03b0f2640b6b4e9456861ab5d0",
-      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/ticket-v1.0.1/ticket-1.0.1.zip"
+      "size": 31209,
+      "sha256": "61dafcab38ad4d87a37265f76290492a9ca03780edd2562b71e34f4f8020c79c",
+      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/ticket-v1.0.2/ticket-1.0.2.zip"
     }
   ]
 }
