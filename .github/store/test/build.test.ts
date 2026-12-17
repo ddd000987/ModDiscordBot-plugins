@@ -192,6 +192,157 @@ describe('buildPlugins', () => {
       /broken.*manifest validation failed/i,
     );
   });
+
+  it('ships pruned node_modules for bundledDependencies, keeps them external, and bundles other deps', async () => {
+    const bundledPluginsDir = path.join(tmpRoot, 'bundled-plugins');
+    await fs.mkdir(bundledPluginsDir, { recursive: true });
+    await createTempPlugin(bundledPluginsDir, 'with-deps', {
+      version: '1.0.0',
+      source: [
+        "import { definePlugin } from '@moddiscordbot/sdk';",
+        "import { helperValue } from 'inlined-helper';",
+        "import { extValue } from 'shipped-runtime';",
+        "export default definePlugin({ name: 'with-deps', apply() { return helperValue + extValue; } });",
+      ].join('\n'),
+    });
+
+    const pluginDir = path.join(bundledPluginsDir, 'with-deps');
+    await fs.writeFile(
+      path.join(pluginDir, 'package.json'),
+      JSON.stringify(
+        {
+          name: 'with-deps',
+          private: true,
+          dependencies: {
+            'inlined-helper': '1.0.0',
+            'shipped-runtime': '1.0.0',
+          },
+          bundledDependencies: ['shipped-runtime'],
+        },
+        null,
+        2,
+      ),
+      'utf8',
+    );
+    await fs.writeFile(
+      path.join(pluginDir, 'package-lock.json'),
+      JSON.stringify({ name: 'with-deps', lockfileVersion: 3 }, null, 2),
+      'utf8',
+    );
+
+    const stubInstall = async ({ tempDir }: { tempDir: string }) => {
+      const nm = path.join(tempDir, 'node_modules');
+      await fs.mkdir(path.join(nm, '.bin'), { recursive: true });
+      await fs.writeFile(path.join(nm, '.bin', 'cli'), '#!/usr/bin/env node\n', 'utf8');
+      await fs.writeFile(path.join(nm, '.package-lock.json'), '{}', 'utf8');
+
+      const inlinedDir = path.join(nm, 'inlined-helper');
+      await fs.mkdir(inlinedDir, { recursive: true });
+      await fs.writeFile(
+        path.join(inlinedDir, 'package.json'),
+        JSON.stringify({ name: 'inlined-helper', main: 'index.js' }),
+        'utf8',
+      );
+      await fs.writeFile(
+        path.join(inlinedDir, 'index.js'),
+        'exports.helperValue = "INLINED_OK";\n',
+        'utf8',
+      );
+
+      const shippedDir = path.join(nm, 'shipped-runtime');
+      await fs.mkdir(shippedDir, { recursive: true });
+      await fs.writeFile(
+        path.join(shippedDir, 'package.json'),
+        JSON.stringify({ name: 'shipped-runtime', main: 'index.js' }),
+        'utf8',
+      );
+      await fs.writeFile(
+        path.join(shippedDir, 'index.js'),
+        'exports.extValue = "SHIPPED_OK";\n',
+        'utf8',
+      );
+      await fs.writeFile(path.join(shippedDir, 'index.d.ts'), 'export const extValue: string;\n', 'utf8');
+      await fs.writeFile(path.join(shippedDir, 'index.d.mts'), 'export const extValue: string;\n', 'utf8');
+      await fs.writeFile(path.join(shippedDir, 'index.d.cts'), 'export const extValue: string;\n', 'utf8');
+      await fs.writeFile(path.join(shippedDir, 'index.js.map'), '{}', 'utf8');
+      await fs.writeFile(path.join(shippedDir, 'README.md'), '# Shipped\n', 'utf8');
+      await fs.writeFile(path.join(shippedDir, 'LICENSE'), 'MIT\n', 'utf8');
+      await fs.writeFile(path.join(shippedDir, 'LICENSE.md'), 'MIT MD\n', 'utf8');
+    };
+
+    const outA = path.join(tmpRoot, 'out-bundled-a');
+    const outB = path.join(tmpRoot, 'out-bundled-b');
+    const resA = await buildPlugins({
+      pluginsDir: bundledPluginsDir,
+      outDir: outA,
+      installBundledDeps: stubInstall,
+    });
+    const resB = await buildPlugins({
+      pluginsDir: bundledPluginsDir,
+      outDir: outB,
+      installBundledDeps: stubInstall,
+    });
+
+    assert.equal(resA.index.plugins[0]!.sha256, resB.index.plugins[0]!.sha256);
+
+    const zipBytes = await fs.readFile(path.join(outA, 'zips', 'with-deps-1.0.0.zip'));
+    const unzipped = unzipSync(zipBytes);
+    const names = Object.keys(unzipped).sort();
+
+    assert.ok(names.includes('node_modules/shipped-runtime/index.js'));
+    assert.ok(names.includes('node_modules/shipped-runtime/LICENSE'));
+    assert.ok(names.includes('node_modules/shipped-runtime/LICENSE.md'));
+    assert.ok(!names.some((n) => n.includes('/.bin/')));
+    assert.ok(!names.includes('node_modules/.package-lock.json'));
+    assert.ok(!names.some((n) => n.endsWith('.d.ts') || n.endsWith('.d.mts') || n.endsWith('.d.cts')));
+    assert.ok(!names.some((n) => n.endsWith('.map')));
+    assert.ok(!names.includes('node_modules/shipped-runtime/README.md'));
+
+    const builtCode = new TextDecoder().decode(unzipped['index.js']);
+    assert.ok(builtCode.includes('INLINED_OK'));
+    assert.ok(builtCode.includes('shipped-runtime'));
+    assert.ok(!builtCode.includes('SHIPPED_OK'));
+  });
+
+  it('fails when bundledDependencies is declared without package-lock.json', async () => {
+    const missingLockDir = path.join(tmpRoot, 'missing-lock-plugins');
+    await fs.mkdir(missingLockDir, { recursive: true });
+    await createTempPlugin(missingLockDir, 'no-lock');
+    await fs.writeFile(
+      path.join(missingLockDir, 'no-lock', 'package.json'),
+      JSON.stringify({ name: 'no-lock', bundledDependencies: ['foo'] }),
+      'utf8',
+    );
+
+    await assert.rejects(
+      () => buildPlugins({ pluginsDir: missingLockDir, outDir: path.join(tmpRoot, 'out-no-lock') }),
+      /missing package-lock\.json/i,
+    );
+  });
+
+  it('fails when plugin output exceeds maxFiles or maxUnpackedBytes', async () => {
+    await assert.rejects(
+      () =>
+        buildPlugins({
+          pluginsDir,
+          outDir: path.join(tmpRoot, 'out-max-files'),
+          only: 'alpha',
+          maxFiles: 1,
+        }),
+      /exceeds maximum file count/i,
+    );
+
+    await assert.rejects(
+      () =>
+        buildPlugins({
+          pluginsDir,
+          outDir: path.join(tmpRoot, 'out-max-bytes'),
+          only: 'alpha',
+          maxUnpackedBytes: 10,
+        }),
+      /exceeds maximum unpacked size/i,
+    );
+  });
 });
 
 describe('parseBuildArgs', () => {

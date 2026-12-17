@@ -14,7 +14,8 @@ Each plugin lives in its own top-level folder `<id>/` at the repository root (an
   test/*.test.ts     Optional unit tests run with `node:test`
   CHANGELOG.md       Release notes per version (`## <version>` sections, required when publishing)
   README.md          Optional documentation copied into the built zip
-  package.json       Optional, only if the plugin needs its own npm dependencies (bundled by esbuild)
+  package.json       Optional, only if the plugin needs its own npm dependencies (bundled by esbuild, or shipped via `bundledDependencies`)
+  package-lock.json  Required when `package.json` declares `bundledDependencies`
 ```
 
 To start a new plugin, copy `.github/store/template/` to `<id>/` and change `id` in `plugin.json`. `.github/store/template/` is typechecked but never built or published to the store.
@@ -118,11 +119,20 @@ pnpm build --only ticket
 
 The build writes:
 
-- `dist/plugins/<id>/index.js`, `plugin.json`, and `README.md` (if present)
+- `dist/plugins/<id>/index.js`, `plugin.json`, `README.md` (if present), and `node_modules/` (if `bundledDependencies` is declared)
 - `dist/zips/<id>-<version>.zip` (deterministic archive with files at zip root)
 - `dist/index.json` (store catalog with `size`, `sha256`, and download `url`)
 
 `cordis`, `discord.js`, `@discordjs/*`, and `@moddiscordbot/sdk` are kept external; all other imports (including `lang/*.json` and any plugin-local dependencies) are bundled into `index.js`.
+
+### Shipping Runtime `node_modules` (`bundledDependencies`)
+
+If a plugin requires native addons, WebAssembly assets, or packages that cannot be bundled into `index.js` (or that conflict with the host's `@discordjs/*` resolve hook), declare them in `<id>/package.json` under `bundledDependencies` and commit `<id>/package-lock.json`:
+
+- During `pnpm build`, the build installs production dependencies for Windows x64 into a temporary directory using `npm ci --omit=dev --os=win32 --cpu=x64 --ignore-scripts --no-audit --no-fund`, then copies the resulting `node_modules/` into `dist/plugins/<id>/node_modules` so it is included in the zip.
+- `.bin` directories, `.package-lock.json`, `*.d.ts`, `*.d.mts`, `*.d.cts`, `*.map`, and `*.md` files are stripped from the shipped `node_modules` (while `LICENSE*` files are kept).
+- Packages listed in `bundledDependencies` are treated as external by esbuild; other dependencies in `<id>/package.json` are still bundled into `index.js`.
+- Built plugin output must stay within the host archive limits: at most 2,000 files and 50 MB unpacked.
 
 ## Releasing
 
