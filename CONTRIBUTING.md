@@ -31,6 +31,8 @@ The build validates `plugin.json` using the same schema as `@moddiscordbot/core`
 - `intents` (optional): array of `discord.js` `GatewayIntentBits` names (e.g. `["Guilds"]`).
 - `permissions` (optional): array of `discord.js` `PermissionFlagsBits` names (e.g. `["SendMessages"]`).
 - `dependencies` (optional): map of plugin id to semver range.
+- `configSchema` (optional): array of editable fields shown on the plugin's settings page in the app (`string`, `text`, `number`, `boolean`, `select`); values are stored under `plugins.<id>.config`. See `ConfigField` in `@moddiscordbot/sdk`.
+- `settingsNote` (optional): localized text shown at the top of the plugin's settings page. A plugin may declare only a note to explain where its settings live (for example, a slash command). Requires desktop app 0.2.1 or later; older versions ignore it.
 
 `main` is forced to `"index.js"` in the built output regardless of what is in source `plugin.json`.
 
