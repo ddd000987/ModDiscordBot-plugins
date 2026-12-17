@@ -4,19 +4,20 @@ This repository holds the source code for plugins published to the ModDiscordBot
 
 ## Plugin Layout
 
-Each plugin lives in its own folder under `plugins/<id>/`:
+Each plugin lives in its own top-level folder `<id>/` at the repository root (any top-level directory containing `plugin.json`, ignoring dot-prefixed directories, `node_modules`, and `dist`):
 
 ```text
-plugins/<id>/
+<id>/
   plugin.json        Manifest (`id` must match the folder name; `main` is ignored by the build and set to "index.js")
   src/index.ts       Entry point (or `src/index.js`), default export = `definePlugin({...})`
   lang/*.json        Optional translation files imported by source (bundled into `index.js`)
   test/*.test.ts     Optional unit tests run with `node:test`
+  CHANGELOG.md       Release notes per version (`## <version>` sections, required when publishing)
   README.md          Optional documentation copied into the built zip
   package.json       Optional, only if the plugin needs its own npm dependencies (bundled by esbuild)
 ```
 
-To start a new plugin, copy `templates/hello/` to `plugins/<id>/` and change `id` in `plugin.json`. Folders under `templates/` are typechecked but never built or published to the store.
+To start a new plugin, copy `.github/store/template/` to `<id>/` and change `id` in `plugin.json`. `.github/store/template/` is typechecked but never built or published to the store.
 
 ### Manifest (`plugin.json`)
 
@@ -97,7 +98,7 @@ t(interaction.locale, 'greeting', { user: interaction.user.displayName });
 
 ## Testing
 
-Write tests under `plugins/<id>/test/*.test.ts` using Node's built-in `node:test` and `node:assert/strict` modules.
+Write tests under `<id>/test/*.test.ts` using Node's built-in `node:test` and `node:assert/strict` modules.
 
 ```sh
 pnpm typecheck
@@ -123,7 +124,7 @@ The build writes:
 
 ## Releasing
 
-1. Bump `version` in `plugins/<id>/plugin.json` whenever a plugin's built output changes.
+1. Bump `version` in `<id>/plugin.json` whenever a plugin's built output changes, and add a matching `## <version>` section to `<id>/CHANGELOG.md` (English first, then `---`, then Traditional Chinese).
 2. Open a pull request. The CI workflow runs typecheck, tests, and a full build.
-3. Once merged to `main`, the Release workflow builds all plugins and publishes new `.zip` archives plus the updated `index.json` to the `store` GitHub Release.
+3. Once merged to `main`, the Release workflow builds all plugins, creates a per-version GitHub Release (`<id>-v<version>`) containing `<id>-<version>.zip` and the extracted changelog notes, and then commits and pushes the updated `index.json` to the repository root on `main` (and mirrors `index.json` to the legacy `store` GitHub Release for app versions `<= 0.1.1`).
 4. **Never reuse a published version.** If a plugin's zip changed without a version bump, the publish step fails to protect existing installations and sha256 verification.

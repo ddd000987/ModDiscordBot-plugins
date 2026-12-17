@@ -2,13 +2,13 @@
 
 # ModDiscordBot 插件商店
 
-這是 [ModDiscordBot](https://github.com/ddd000987/ModDiscordBot) 的官方插件商店儲存庫。`plugins/` 底下的每個資料夾各自代表一個插件的原始碼；每次推送至 `main` 分支時，CI 會將各插件打包成 `.zip` 檔並發布 `index.json` 至 `store` GitHub Release。
+這是 [ModDiscordBot](https://github.com/ddd000987/ModDiscordBot) 的官方插件商店儲存庫。根目錄下每個包含 `plugin.json` 的資料夾各自代表一個插件的原始碼；每次推送至 `main` 分支時，CI 會將每個新插件版本發布為獨立的 GitHub Release（`<id>-v<version>`），並更新儲存庫根目錄的 `index.json`。
 
 ## 插件列表
 
 | 名稱 | 說明 |
 | --- | --- |
-| [客服工單](plugins/ticket/README.md) | 可自訂的客服工單系統，支援頻道或討論串模式、表單、工單類型、對話紀錄、認領與自動關閉。 |
+| [客服工單](ticket/README.md) | 可自訂的客服工單系統，支援頻道或討論串模式、表單、工單類型、對話紀錄、認領與自動關閉。 |
 
 ## 安裝方式
 

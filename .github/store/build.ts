@@ -5,10 +5,11 @@ import { fileURLToPath } from 'node:url';
 import esbuild from 'esbuild';
 import { zipSync, type Zippable } from 'fflate';
 import type { LocalizedText, PluginManifest } from '@moddiscordbot/sdk';
+import { discoverPluginDirs } from './discover.ts';
 import { validateManifest } from './manifest.ts';
 
-export const DEFAULT_STORE_BASE_URL =
-  'https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/store';
+export const DEFAULT_RELEASE_BASE_URL =
+  'https://github.com/ddd000987/ModDiscordBot-plugins/releases/download';
 
 export const EXTERNAL_MODULES = [
   'cordis',
@@ -45,7 +46,7 @@ export interface BuildOptions {
   pluginsDir?: string;
   outDir?: string;
   only?: string;
-  storeBaseUrl?: string;
+  releaseBaseUrl?: string;
   generatedAt?: string;
 }
 
@@ -114,7 +115,7 @@ async function buildSinglePlugin(
   folderName: string,
   pluginsOutDir: string,
   zipsDir: string,
-  storeBaseUrl: string,
+  releaseBaseUrl: string,
 ): Promise<StorePluginEntry> {
   const manifestPath = path.join(pluginDir, 'plugin.json');
   if (!(await pathExists(manifestPath))) {
@@ -178,6 +179,7 @@ async function buildSinglePlugin(
   await fs.writeFile(zipPath, zipBytes);
 
   const sha256 = createHash('sha256').update(zipBytes).digest('hex');
+  const releaseTag = `${manifest.id}-v${manifest.version}`;
   const entry: StorePluginEntry = {
     id: manifest.id,
     version: manifest.version,
@@ -190,20 +192,21 @@ async function buildSinglePlugin(
     ...(manifest.dependencies !== undefined ? { dependencies: manifest.dependencies } : {}),
     size: zipBytes.byteLength,
     sha256,
-    url: `${storeBaseUrl}/${zipName}`,
+    url: `${releaseBaseUrl}/${releaseTag}/${zipName}`,
   };
 
   return entry;
 }
 
 export async function buildPlugins(options: BuildOptions = {}): Promise<BuildResult> {
-  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-  const pluginsDir = options.pluginsDir ?? path.join(repoRoot, 'plugins');
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const pluginsDir = options.pluginsDir ?? repoRoot;
   const outDir = options.outDir ?? path.join(repoRoot, 'dist');
   const pluginsOutDir = path.join(outDir, 'plugins');
   const zipsDir = path.join(outDir, 'zips');
-  const rawBaseUrl = options.storeBaseUrl ?? process.env.STORE_BASE_URL ?? DEFAULT_STORE_BASE_URL;
-  const storeBaseUrl = rawBaseUrl.replace(/\/+$/, '');
+  const rawBaseUrl =
+    options.releaseBaseUrl ?? process.env.RELEASE_BASE_URL ?? DEFAULT_RELEASE_BASE_URL;
+  const releaseBaseUrl = rawBaseUrl.replace(/\/+$/, '');
 
   let folderNames: string[];
   if (options.only) {
@@ -217,15 +220,7 @@ export async function buildPlugins(options: BuildOptions = {}): Promise<BuildRes
     }
     folderNames = [options.only];
   } else {
-    if (!(await pathExists(pluginsDir))) {
-      folderNames = [];
-    } else {
-      const entries = await fs.readdir(pluginsDir, { withFileTypes: true });
-      folderNames = entries
-        .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
-        .map((e) => e.name)
-        .sort(compareAscii);
-    }
+    folderNames = await discoverPluginDirs(pluginsDir);
   }
 
   await fs.mkdir(pluginsOutDir, { recursive: true });
@@ -239,7 +234,7 @@ export async function buildPlugins(options: BuildOptions = {}): Promise<BuildRes
       folderName,
       pluginsOutDir,
       zipsDir,
-      storeBaseUrl,
+      releaseBaseUrl,
     );
     builtEntries.push(entry);
   }

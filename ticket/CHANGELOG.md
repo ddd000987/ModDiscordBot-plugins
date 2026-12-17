@@ -1,0 +1,27 @@
+# Changelog
+
+## 1.0.1
+
+Bug fixes that protect ticket data when something goes wrong.
+
+- A damaged ticket data file is backed up and left alone instead of being replaced with empty data, which used to reset ticket numbers. Commands reply with an error until the file is fixed.
+- A temporary Discord error (timeout, missing permission) during auto-close no longer deletes the ticket record. Only a channel that really no longer exists is cleaned up.
+- Deleting a ticket keeps its record and tells you why if the channel can't be deleted, instead of reporting success.
+- A ticket that gets a new message just as auto-close runs is no longer closed.
+
+---
+
+修正問題，避免出錯時遺失工單資料。
+
+- 工單資料檔損壞時會先備份並保留原檔，不會被空白資料覆蓋（以前會讓工單編號重新從 1 開始）。檔案修好前，指令會回覆錯誤訊息。
+- 自動關閉時遇到 Discord 暫時性錯誤（逾時、權限不足），不會再刪除工單紀錄；只有確定已不存在的頻道才會被清除。
+- 刪除工單時如果頻道刪不掉，會保留紀錄並告訴你原因，不會再顯示成功。
+- 自動關閉執行的同時有人回覆，該工單不會被關閉。
+
+## 1.0.0
+
+First release: support tickets in a category of your choice. Closed tickets are hidden from the opener but kept, and staff can reopen or delete them with buttons. Optional features, all configurable with `/ticket settings`: private thread mode, ticket types, intake forms, open-ticket limit, staff roles, panel customization, HTML transcripts (to a channel and/or DM), event log channel, claiming and auto-close.
+
+---
+
+首個版本：在你指定的類別中建立工單頻道。關單後開單者看不到，但頻道保留，管理員可用按鈕重新開啟或刪除。可選功能都能用 `/ticket settings` 設定：私人討論串模式、工單類型、開單表單、開單上限、客服身分組、面板外觀、HTML 對話紀錄（傳到頻道及／或私訊）、事件紀錄頻道、認領與自動關閉。

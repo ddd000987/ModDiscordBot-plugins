@@ -83,6 +83,22 @@ describe('buildPlugins', () => {
     await createTempPlugin(pluginsDir, 'alpha', {
       version: '1.0.0',
     });
+    // Non-plugin directories that discovery must ignore
+    await fs.mkdir(path.join(pluginsDir, '.github', 'store'), { recursive: true });
+    await fs.mkdir(path.join(pluginsDir, 'node_modules', 'fake'), { recursive: true });
+    await fs.writeFile(
+      path.join(pluginsDir, 'node_modules', 'plugin.json'),
+      JSON.stringify({ id: 'node_modules' }),
+      'utf8',
+    );
+    await fs.mkdir(path.join(pluginsDir, 'dist'), { recursive: true });
+    await fs.writeFile(
+      path.join(pluginsDir, 'dist', 'plugin.json'),
+      JSON.stringify({ id: 'dist' }),
+      'utf8',
+    );
+    await fs.mkdir(path.join(pluginsDir, 'docs'), { recursive: true });
+    await fs.writeFile(path.join(pluginsDir, 'docs', 'README.md'), '# Docs\n', 'utf8');
   });
 
   after(async () => {
@@ -94,7 +110,7 @@ describe('buildPlugins', () => {
     const result = await buildPlugins({
       pluginsDir,
       outDir,
-      storeBaseUrl: 'https://example.test/store/',
+      releaseBaseUrl: 'https://example.test/releases/download/',
       generatedAt: '2026-01-01T00:00:00.000Z',
     });
 
@@ -105,9 +121,12 @@ describe('buildPlugins', () => {
       ['alpha', 'zeta'],
     );
 
+    const alpha = result.index.plugins[0]!;
+    assert.equal(alpha.url, 'https://example.test/releases/download/alpha-v1.0.0/alpha-1.0.0.zip');
+
     const zeta = result.index.plugins[1]!;
     assert.equal(zeta.version, '0.2.0');
-    assert.equal(zeta.url, 'https://example.test/store/zeta-0.2.0.zip');
+    assert.equal(zeta.url, 'https://example.test/releases/download/zeta-v0.2.0/zeta-0.2.0.zip');
     assert.match(zeta.sha256, /^[0-9a-f]{64}$/);
 
     // Verify zip hash, size, and root-level contents (no wrapping folder)

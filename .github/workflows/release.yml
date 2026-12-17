@@ -3,9 +3,11 @@ name: Release Plugin Store
 on:
   push:
     branches: [main]
-    paths:
-      - 'plugins/**'
-      - 'scripts/**'
+    paths-ignore:
+      - 'index.json'
+      - 'README.md'
+      - 'README.zh-TW.md'
+      - 'CONTRIBUTING.md'
   workflow_dispatch:
 
 permissions:
@@ -22,6 +24,7 @@ jobs:
       - name: Checkout plugin store repo
         uses: actions/checkout@v4
         with:
+          ref: main
           path: ModDiscordBot-plugins
 
       - name: Checkout core repo
@@ -64,8 +67,8 @@ jobs:
         working-directory: ModDiscordBot-plugins
         run: pnpm build
 
-      - name: Publish to store release
+      - name: Publish plugin releases and store index
         working-directory: ModDiscordBot-plugins
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/publish.ts
+        run: node .github/store/publish.ts

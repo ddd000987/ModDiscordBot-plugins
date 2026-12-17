@@ -7,9 +7,9 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "node scripts/build.ts",
-    "test": "node --test \"plugins/*/test/**/*.test.ts\" \"scripts/test/**/*.test.ts\"",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "build": "node .github/store/build.ts",
+    "test": "node .github/store/test-all.ts",
+    "typecheck": "tsc -p .github/store/tsconfig.json --noEmit"
   },
   "devDependencies": {
     "@moddiscordbot/sdk": "link:../ModDiscordBot/packages/sdk",
