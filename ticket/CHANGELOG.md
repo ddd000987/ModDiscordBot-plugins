@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.2
+
+- The plugin now has a **Settings** button in the app's **My plugins** page. It explains that ticket settings are managed in Discord with `/ticket settings`.
+
+---
+
+- 應用程式的**我的插件**頁面現在會顯示此插件的**設定**按鈕，說明工單設定要在 Discord 中用 `/ticket settings` 調整。
+
 ## 1.0.1
 
 Bug fixes that protect ticket data when something goes wrong.

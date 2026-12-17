@@ -1,6 +1,6 @@
 {
   "id": "ticket",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "apiVersion": 1,
   "main": "index.js",
   "name": {
@@ -12,6 +12,10 @@
     "zh-TW": "可自訂的客服工單系統，支援頻道或討論串模式、表單、工單類型、對話紀錄、認領與自動關閉。"
   },
   "author": "ModDiscordBot",
+  "settingsNote": {
+    "en": "Ticket settings are per server and are managed in Discord.\n\nIn your server, type /ticket settings to open the settings menu. You need the Manage Server permission. To post the ticket panel for the first time, use /ticket setup.",
+    "zh-TW": "工單設定是依伺服器分開的，要在 Discord 裡設定。\n\n在你的伺服器輸入 /ticket settings 開啟設定選單，需要「管理伺服器」權限。第一次使用請先輸入 /ticket setup 發布工單面板。"
+  },
   "intents": [
     "Guilds",
     "GuildMessages"
