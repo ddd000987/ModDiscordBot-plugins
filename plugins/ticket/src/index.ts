@@ -14,7 +14,7 @@ import {
   type Interaction,
   type Message,
 } from 'discord.js';
-import { TicketStore } from './store.ts';
+import { StoreCorruptError, TicketStore } from './store.ts';
 import { GuildMutex } from './mutex.ts';
 import { buildPanelPayload } from './panel.ts';
 import {
@@ -566,15 +566,49 @@ export default definePlugin({
       }
     }
 
+    async function replyInteractionError(
+      interaction: {
+        locale: string;
+        replied: boolean;
+        deferred: boolean;
+        reply(payload: { content: string; flags: MessageFlags.Ephemeral }): Promise<unknown>;
+        followUp(payload: { content: string; flags: MessageFlags.Ephemeral }): Promise<unknown>;
+      },
+      err: unknown,
+    ): Promise<void> {
+      const content =
+        err instanceof StoreCorruptError
+          ? t(interaction.locale, 'common.storeCorrupt')
+          : t(interaction.locale, 'common.error');
+      const payload = {
+        content,
+        flags: MessageFlags.Ephemeral,
+      } as const;
+      try {
+        if (interaction.replied || interaction.deferred) {
+          await interaction.followUp(payload);
+        } else {
+          await interaction.reply(payload);
+        }
+      } catch {
+        // Ignore follow-up errors
+      }
+    }
+
     // Register /ticket command
     ctx.discord.command({
       data: buildTicketCommand(),
       async execute(interaction) {
         const sub = interaction.options.getSubcommand();
-        if (sub === 'setup') {
-          await handleSetup(interaction);
-        } else if (sub === 'settings') {
-          await handleSettingsCommand(interaction);
+        try {
+          if (sub === 'setup') {
+            await handleSetup(interaction);
+          } else if (sub === 'settings') {
+            await handleSettingsCommand(interaction);
+          }
+        } catch (err) {
+          logger.error(`Ticket command "/ticket ${sub}" failed:`, err);
+          await replyInteractionError(interaction, err);
         }
       },
     });
@@ -626,19 +660,7 @@ export default definePlugin({
         }
       } catch (err) {
         logger.error(`Ticket interaction "${customId}" failed:`, err);
-        const payload = {
-          content: t(interaction.locale, 'common.error'),
-          flags: MessageFlags.Ephemeral,
-        } as const;
-        try {
-          if (interaction.replied || interaction.deferred) {
-            await interaction.followUp(payload);
-          } else {
-            await interaction.reply(payload);
-          }
-        } catch {
-          // Ignore follow-up errors
-        }
+        await replyInteractionError(interaction, err);
       }
     });
 

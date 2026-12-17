@@ -5,6 +5,7 @@
   "common.notTicketChannel": "此頻道不是有效的工單。",
   "common.ticketNotFound": "找不到此工單紀錄。",
   "common.error": "發生錯誤，請稍後再試。",
+  "common.storeCorrupt": "無法載入工單資料，請聯繫伺服器管理員。",
   "common.enabled": "已啟用",
   "common.disabled": "已停用",
   "common.none": "無",

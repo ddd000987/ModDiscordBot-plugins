@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { PermissionFlagsBits } from 'discord.js';
 
 import { en, zhTW } from '../src/i18n.ts';
-import { TicketStore } from '../src/store.ts';
+import { StoreCorruptError, TicketStore } from '../src/store.ts';
 import {
   createDefaultGuildData,
   createDefaultSettings,
@@ -117,6 +117,56 @@ describe('store defaults, migration, and atomic write', () => {
       // Verify written JSON is valid
       const raw = await readFile(join(dir, `${guildId}.json`), 'utf8');
       assert.equal(JSON.parse(raw).counter, 7);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('backs up corrupt guild JSON, does not cache defaults, and throws StoreCorruptError', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'ticket-store-corrupt-'));
+    try {
+      const warnings: string[] = [];
+      const errors: string[] = [];
+      const store = new TicketStore(root, {
+        warn: (msg) => warnings.push(msg),
+        error: (msg) => errors.push(msg),
+      });
+
+      const guildId = 'corrupt-guild';
+      const dir = join(root, 'plugin-data', 'ticket');
+      const filePath = join(dir, `${guildId}.json`);
+      const corruptPayload = '{ "counter": 42, "broken": ';
+      await mkdir(dir, { recursive: true });
+      await writeFile(filePath, corruptPayload, 'utf8');
+
+      let caught: unknown;
+      await assert.rejects(
+        () => store.get(guildId),
+        (err: unknown) => {
+          caught = err;
+          return err instanceof StoreCorruptError && err.guildId === guildId;
+        },
+      );
+
+      assert.ok(caught instanceof StoreCorruptError);
+      assert.ok(caught.backupPath);
+      assert.match(caught.backupPath, /\.json\.corrupt-\d+$/);
+      assert.equal(await readFile(caught.backupPath, 'utf8'), corruptPayload);
+      assert.equal(await readFile(filePath, 'utf8'), corruptPayload);
+      assert.equal(errors.length, 1);
+
+      // Nothing was cached: save() without explicit data must not overwrite the file
+      await store.save(guildId);
+      assert.equal(await readFile(filePath, 'utf8'), corruptPayload);
+
+      // Backup file is ignored by listGuildIds
+      const ids = await store.listGuildIds();
+      assert.deepEqual(ids, [guildId]);
+
+      // Missing guild (ENOENT) still returns defaults
+      const fresh = await store.get('missing-guild');
+      assert.equal(fresh.counter, 0);
+      assert.equal(warnings.length, 0);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

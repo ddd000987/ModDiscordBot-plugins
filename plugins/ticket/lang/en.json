@@ -5,6 +5,7 @@
   "common.notTicketChannel": "This channel is not an active ticket.",
   "common.ticketNotFound": "Ticket record not found.",
   "common.error": "Something went wrong. Please try again later.",
+  "common.storeCorrupt": "Ticket data could not be loaded. Please contact an administrator.",
   "common.enabled": "Enabled",
   "common.disabled": "Disabled",
   "common.none": "None",
