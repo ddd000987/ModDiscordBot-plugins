@@ -1,0 +1,28 @@
+{
+  "id": "member-log",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "main": "index.js",
+  "name": {
+    "en": "Member Log",
+    "zh-TW": "成員進出通知"
+  },
+  "description": {
+    "en": "Send customizable join and leave notifications when members enter or leave the server.",
+    "zh-TW": "成員加入或離開伺服器時，在指定頻道發送可自訂的通知訊息。"
+  },
+  "author": "ModDiscordBot",
+  "settingsNote": {
+    "en": "Requires the Server Members Intent to be enabled in the Discord Developer Portal (Bot page).\n\nSettings are per server and are managed in Discord with /member-log. You need the Manage Server permission.",
+    "zh-TW": "需先在 Discord 開發者入口網站的 Bot 頁面啟用「Server Members Intent（伺服器成員意圖）」。\n\n設定依伺服器分開管理，請在 Discord 中使用 /member-log 指令設定，需要「管理伺服器」權限。"
+  },
+  "intents": [
+    "Guilds",
+    "GuildMembers"
+  ],
+  "permissions": [
+    "ViewChannel",
+    "SendMessages",
+    "EmbedLinks"
+  ]
+}

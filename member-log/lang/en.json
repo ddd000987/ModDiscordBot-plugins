@@ -1,0 +1,47 @@
+{
+  "default.join": "Welcome {mention} to **{server}**! You are member #{count}.",
+  "default.leave": "**{user}** has left the server.",
+
+  "common.guildOnly": "This command can only be used in a server.",
+  "common.error": "Something went wrong. Please try again later.",
+  "common.storeCorrupt": "The settings file for this server is damaged and has been backed up. Please fix or remove it before changing settings.",
+
+  "perm.ViewChannel": "View Channel",
+  "perm.SendMessages": "Send Messages",
+  "perm.EmbedLinks": "Embed Links",
+
+  "cmd.invalidChannel": "Please choose a text channel in this server.",
+  "cmd.missingPermissions": "I am missing the following permissions in {channel}: {permissions}",
+  "cmd.messageTooLong": "The custom message cannot exceed {max} characters.",
+  "cmd.joinUpdated": "Join notifications enabled in {channel} ({template}).",
+  "cmd.leaveUpdated": "Leave notifications enabled in {channel} ({template}).",
+  "cmd.templateDefault": "default template",
+  "cmd.templateCustom": "custom message",
+  "cmd.styleUpdated": "Notification style set to **{style}**.",
+  "cmd.offJoin": "Join notifications have been disabled.",
+  "cmd.offLeave": "Leave notifications have been disabled.",
+  "cmd.offBoth": "Join and leave notifications have been disabled.",
+
+  "style.embed": "Embed",
+  "style.text": "Plain text",
+
+  "status.title": "Member Log Settings",
+  "status.style": "Style",
+  "status.join": "Join notifications",
+  "status.leave": "Leave notifications",
+  "status.enabled": "Enabled",
+  "status.disabled": "Disabled",
+  "status.channel": "Channel",
+  "status.message": "Message",
+  "status.defaultMessage": "Default template",
+  "status.notSet": "Not set",
+
+  "embed.userId": "User ID",
+  "embed.accountCreated": "Account created",
+  "embed.newAccountTitle": "⚠️ New account",
+  "embed.newAccountDesc": "This account is less than 7 days old.",
+  "embed.timeInServer": "Joined server",
+  "embed.roles": "Roles",
+  "embed.memberCount": "Members: {count}",
+  "text.newAccountWarning": "⚠️ New account (created less than 7 days ago)"
+}

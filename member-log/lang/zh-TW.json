@@ -1,0 +1,47 @@
+{
+  "default.join": "歡迎 {mention} 加入 **{server}**！你是第 {count} 位成員。",
+  "default.leave": "**{user}** 離開了伺服器。",
+
+  "common.guildOnly": "此指令只能在伺服器中使用。",
+  "common.error": "發生錯誤，請稍後再試。",
+  "common.storeCorrupt": "此伺服器的設定檔已損壞並已備份。請先修復或移除該檔案再修改設定。",
+
+  "perm.ViewChannel": "檢視頻道",
+  "perm.SendMessages": "傳送訊息",
+  "perm.EmbedLinks": "嵌入連結",
+
+  "cmd.invalidChannel": "請選擇此伺服器中的文字頻道。",
+  "cmd.missingPermissions": "我在 {channel} 缺少以下權限：{permissions}",
+  "cmd.messageTooLong": "自訂訊息不可超過 {max} 個字元。",
+  "cmd.joinUpdated": "已在 {channel} 啟用加入通知（{template}）。",
+  "cmd.leaveUpdated": "已在 {channel} 啟用離開通知（{template}）。",
+  "cmd.templateDefault": "預設範本",
+  "cmd.templateCustom": "自訂訊息",
+  "cmd.styleUpdated": "通知樣式已設為**{style}**。",
+  "cmd.offJoin": "已關閉加入通知。",
+  "cmd.offLeave": "已關閉離開通知。",
+  "cmd.offBoth": "已關閉加入與離開通知。",
+
+  "style.embed": "嵌入訊息",
+  "style.text": "純文字",
+
+  "status.title": "成員進出通知設定",
+  "status.style": "樣式",
+  "status.join": "加入通知",
+  "status.leave": "離開通知",
+  "status.enabled": "已啟用",
+  "status.disabled": "已停用",
+  "status.channel": "頻道",
+  "status.message": "訊息",
+  "status.defaultMessage": "預設範本",
+  "status.notSet": "未設定",
+
+  "embed.userId": "使用者 ID",
+  "embed.accountCreated": "帳號建立時間",
+  "embed.newAccountTitle": "⚠️ 新帳號",
+  "embed.newAccountDesc": "此帳號建立未滿 7 天。",
+  "embed.timeInServer": "加入伺服器時間",
+  "embed.roles": "身分組",
+  "embed.memberCount": "成員數：{count}",
+  "text.newAccountWarning": "⚠️ 新帳號（建立未滿 7 天）"
+}
