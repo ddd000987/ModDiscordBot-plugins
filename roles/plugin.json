@@ -1,0 +1,32 @@
+{
+  "id": "roles",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "main": "index.js",
+  "name": {
+    "en": "Roles",
+    "zh-TW": "身份組"
+  },
+  "description": {
+    "en": "Self-assign button role panels, reaction roles, and manual or bulk role assignment.",
+    "zh-TW": "自助式按鈕身份組面板、反應身份組，以及手動與批次身份組管理。"
+  },
+  "author": "ModDiscordBot",
+  "settingsNote": {
+    "en": "Roles are configured per server in Discord using /roles (requires the Manage Roles permission).\n\nRequired setup:\n• Enable Server Members Intent in the Discord Developer Portal.\n• In Server Settings → Roles, place the bot's own role ABOVE every role it should assign or remove.",
+    "zh-TW": "身份組功能是依伺服器分開的，請在 Discord 中使用 /roles 指令進行設定（需要「管理身份組」權限）。\n\n必要設定：\n• 請先在 Discord Developer Portal 啟用「Server Members Intent」。\n• 在伺服器設定 → 身份組中，將機器人自己的身份組拖曳到所有要發放或移除的身份組上方。"
+  },
+  "intents": [
+    "Guilds",
+    "GuildMembers",
+    "GuildMessageReactions"
+  ],
+  "permissions": [
+    "ViewChannel",
+    "SendMessages",
+    "EmbedLinks",
+    "ReadMessageHistory",
+    "AddReactions",
+    "ManageRoles"
+  ]
+}
