@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T10:32:20.238Z",
+  "generatedAt": "2026-12-19T11:40:14.451Z",
   "plugins": [
     {
       "id": "activity",
@@ -30,7 +30,7 @@
     },
     {
       "id": "announcement",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "apiVersion": 1,
       "name": {
         "en": "Announcements",
@@ -48,9 +48,9 @@
         "SendMessages",
         "EmbedLinks"
       ],
-      "size": 19553,
-      "sha256": "74499b1ad1823edce1411e3974dd7faa65fd42dda2fb45f98c168fcb8770fefd",
-      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/announcement-v1.0.0/announcement-1.0.0.zip"
+      "size": 19640,
+      "sha256": "86ef96b26f881e3e0dc01e287a3233d6c22d18236cff7b250d654869749b24d7",
+      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/announcement-v1.0.1/announcement-1.0.1.zip"
     },
     {
       "id": "member-log",
@@ -80,7 +80,7 @@
     },
     {
       "id": "poll",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "apiVersion": 1,
       "name": {
         "en": "Polls",
@@ -100,9 +100,9 @@
         "EmbedLinks",
         "ReadMessageHistory"
       ],
-      "size": 15542,
-      "sha256": "dfcfbcd7602a9442b23a91f31cfcc5a198a052d6cd162eb5bee7ea6063016c51",
-      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/poll-v1.0.0/poll-1.0.0.zip"
+      "size": 15609,
+      "sha256": "32220ff6186eabb6f1803ed0dc12681babaaa14df68fa8728c2ea9bb71ae041c",
+      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/poll-v1.0.1/poll-1.0.1.zip"
     },
     {
       "id": "roles",
@@ -137,7 +137,7 @@
     },
     {
       "id": "ticket",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "apiVersion": 1,
       "name": {
         "en": "Tickets",
@@ -165,9 +165,9 @@
         "CreatePrivateThreads",
         "SendMessagesInThreads"
       ],
-      "size": 31685,
-      "sha256": "f01299c7837547c2b2a2d18899878b31009c2aaabb76ad134f01090843eaf140",
-      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/ticket-v1.0.3/ticket-1.0.3.zip"
+      "size": 31743,
+      "sha256": "a9e747b2e3791e10bb629d0951fd34654514851a3cbc54d475d3d1d84094f313",
+      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/ticket-v1.0.4/ticket-1.0.4.zip"
     },
     {
       "id": "tts",
