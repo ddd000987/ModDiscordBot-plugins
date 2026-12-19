@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.3
+
+**Action required:** enable the **Message Content Intent** for your bot in the Discord Developer Portal (**Bot** → **Privileged Gateway Intents**) before updating. Without it, the bot cannot log in.
+
+- Transcripts now include members' messages, attachments and embeds. They used to be blank because the plugin did not request the Message Content intent.
+- `/ticket setup` and `/ticket settings` now check for the Manage Server permission themselves, even if a server changed the command's default permissions.
+- Settings changes reply right away and refresh the panel afterwards, so they no longer fail with "This interaction failed" on a slow connection.
+- Long panel titles, descriptions and welcome messages are shortened to Discord's limits instead of breaking the panel.
+- `@everyone` can no longer be chosen as a support role, and the welcome message only pings the ticket opener and support roles.
+
+---
+
+**需要處理**：更新前請先在 Discord Developer Portal 為機器人開啟 **Message Content Intent**（**Bot** → **Privileged Gateway Intents**），否則機器人將無法登入。
+
+- 對話紀錄現在會包含成員的訊息、附件和嵌入內容。之前插件沒有要求 Message Content 意圖，所以這些內容是空白的。
+- `/ticket setup` 和 `/ticket settings` 現在會自行檢查「管理伺服器」權限，即使伺服器改過指令的預設權限也一樣。
+- 變更設定會先立即回應再更新面板，連線較慢時不會再出現「此互動失敗」。
+- 過長的面板標題、說明和歡迎訊息會截短到 Discord 的上限，不會再讓面板發布失敗。
+- 不能再把 `@everyone` 設為客服身分組，歡迎訊息也只會提及開單者和客服身分組。
+
 ## 1.0.2
 
 - The plugin now has a **Settings** button in the app's **My plugins** page. It explains that ticket settings are managed in Discord with `/ticket settings`.

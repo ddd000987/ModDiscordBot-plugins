@@ -27,8 +27,8 @@ export function buildPanelPayload(
 
   const embed = new EmbedBuilder()
     .setColor(color)
-    .setTitle(title)
-    .setDescription(description);
+    .setTitle(title.slice(0, 256))
+    .setDescription(description.slice(0, 4096));
 
   const components: ActionRowBuilder<ButtonBuilder | StringSelectMenuBuilder>[] = [];
 
@@ -99,6 +99,10 @@ export interface WelcomeMessagePayload {
   content: string;
   embeds: EmbedBuilder[];
   components: ActionRowBuilder<ButtonBuilder>[];
+  allowedMentions: {
+    users: string[];
+    roles: string[];
+  };
 }
 
 export function buildWelcomePayload(
@@ -126,7 +130,7 @@ export function buildWelcomePayload(
   const embed = new EmbedBuilder()
     .setColor(parseHexColor(settings.panel.color))
     .setTitle(t(guildLocale, 'ticket.welcomeTitle', { number: numStr }))
-    .setDescription(welcomeText)
+    .setDescription(welcomeText.slice(0, 4096))
     .addFields({
       name: t(guildLocale, 'ticket.fieldOpener'),
       value: `<@${ticket.openerId}>`,
@@ -187,6 +191,10 @@ export function buildWelcomePayload(
     content: mentionLine,
     embeds: [embed],
     components: [row],
+    allowedMentions: {
+      users: [ticket.openerId],
+      roles: supportRoles,
+    },
   };
 }
 

@@ -2,6 +2,10 @@
 
 A per-guild configurable support ticket system for ModDiscordBot.
 
+## Requirements
+
+- Enable the **Message Content Intent** for your bot in the Discord Developer Portal (**Bot** → **Privileged Gateway Intents**). Transcripts need it to include members' messages, and the bot cannot log in without it once this plugin is installed.
+
 ## Features
 
 - **Channel & Thread Modes**: Create private text channels (`ticket-0001`, with automatic category creation and overflow to `Tickets 2`, `Tickets 3`, ...) or private threads inside the panel channel.

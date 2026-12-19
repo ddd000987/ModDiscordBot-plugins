@@ -29,7 +29,9 @@ import { isStaff, resolveSupportRoles } from '../src/staff.ts';
 import { checkUserTicketLimit } from '../src/open.ts';
 import { escapeHtml, renderTranscriptHtml } from '../src/transcript.ts';
 import { evaluateAutoClose, HOUR_MS } from '../src/autoclose.ts';
-import { buildPanelPayload } from '../src/panel.ts';
+import { buildPanelPayload, buildWelcomePayload } from '../src/panel.ts';
+import { buildSettingsView, handleSettingsInteraction } from '../src/settings-menu.ts';
+import { GuildMutex } from '../src/mutex.ts';
 
 describe('i18n locale parity', () => {
   it('en and zh-TW have identical key sets and non-empty values', () => {
@@ -497,5 +499,134 @@ describe('auto-close decision', () => {
       ),
       { action: 'none' },
     );
+  });
+});
+
+describe('embed limits, allowedMentions, and settings interaction order', () => {
+  it('clamps over-long panel and welcome fields and restricts allowedMentions', () => {
+    const normalized = normalizeGuildData({
+      settings: {
+        panel: {
+          title: 'T'.repeat(500),
+          description: 'D'.repeat(5000),
+          buttonLabel: 'B'.repeat(200),
+          buttonEmoji: 'E'.repeat(200),
+          welcomeMessage: 'W'.repeat(4500),
+        },
+      },
+    });
+    assert.equal(normalized.settings.panel.title?.length, 256);
+    assert.equal(normalized.settings.panel.description?.length, 4096);
+    assert.equal(normalized.settings.panel.buttonLabel?.length, 80);
+    assert.equal(normalized.settings.panel.buttonEmoji?.length, 64);
+    assert.equal(normalized.settings.panel.welcomeMessage?.length, 4000);
+
+    const settings = createDefaultSettings();
+    settings.supportRoleIds = ['role-1'];
+    settings.panel.title = 'X'.repeat(400);
+    settings.panel.description = 'Y'.repeat(5000);
+    settings.panel.welcomeMessage = `${'Z'.repeat(4090)} {user} {number}`;
+
+    const panel = buildPanelPayload(settings, 'en');
+    const panelJson = panel.embeds[0].toJSON();
+    assert.equal(panelJson.title?.length, 256);
+    assert.equal(panelJson.description?.length, 4096);
+
+    const welcome = buildWelcomePayload(
+      {
+        number: 1,
+        openerId: 'u-1',
+        typeId: null,
+        status: 'open',
+        claimedBy: null,
+        createdAt: 1,
+        closedAt: null,
+        closedBy: null,
+        lastActivityAt: 1,
+        warnedAt: null,
+        formAnswers: [],
+        welcomeMessageId: null,
+        mode: 'channel',
+      },
+      settings,
+      'en',
+    );
+    assert.equal(welcome.embeds[0].toJSON().description?.length, 4096);
+    assert.deepEqual(welcome.allowedMentions, {
+      users: ['u-1'],
+      roles: ['role-1'],
+    });
+
+    const view = buildSettingsView('panel', settings, 'en');
+    for (const field of view.embeds[0].toJSON().fields ?? []) {
+      assert.ok(field.value.length <= 1024, `field ${field.name} exceeds 1024 chars`);
+    }
+  });
+
+  it('acknowledges settings update before refreshing panel and filters @everyone role', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'ticket-settings-order-'));
+    try {
+      const store = new TicketStore(root);
+      const mutex = new GuildMutex();
+      await store.update('g-1', (d) => {
+        d.settings.panelChannelId = 'ch-panel';
+        d.settings.panelMessageId = 'msg-panel';
+      });
+
+      const order: string[] = [];
+      const fakeGuild = {
+        id: 'g-1',
+        preferredLocale: 'en-US',
+        roles: { everyone: { id: 'g-1' } },
+        channels: {
+          async fetch() {
+            order.push('refreshPanel');
+            return null;
+          },
+        },
+      };
+      const adminMember = {
+        permissions: { has: (p: bigint) => p === PermissionFlagsBits.ManageGuild },
+      };
+
+      const styleInteraction = {
+        customId: 'ticket:cfg:panel:style:select',
+        locale: 'en-US',
+        guildId: 'g-1',
+        guild: fakeGuild,
+        member: adminMember,
+        isButton: () => true,
+        isStringSelectMenu: () => false,
+        isRoleSelectMenu: () => false,
+        isChannelSelectMenu: () => false,
+        isModalSubmit: () => false,
+        async update() {
+          order.push('interaction.update');
+        },
+      };
+
+      await handleSettingsInteraction(styleInteraction as never, { store, mutex });
+      assert.deepEqual(order, ['interaction.update', 'refreshPanel']);
+
+      const roleInteraction = {
+        customId: 'ticket:cfg:roles:select',
+        locale: 'en-US',
+        guildId: 'g-1',
+        guild: fakeGuild,
+        member: adminMember,
+        values: ['g-1', 'role-staff'],
+        isButton: () => false,
+        isStringSelectMenu: () => false,
+        isRoleSelectMenu: () => true,
+        isChannelSelectMenu: () => false,
+        isModalSubmit: () => false,
+        async update() {},
+      };
+
+      await handleSettingsInteraction(roleInteraction as never, { store, mutex });
+      assert.deepEqual((await store.get('g-1')).settings.supportRoleIds, ['role-staff']);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 });

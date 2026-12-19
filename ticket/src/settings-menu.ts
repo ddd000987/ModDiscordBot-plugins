@@ -178,7 +178,7 @@ export function buildSettingsView(
       embed.addFields(
         {
           name: t(locale, 'settings.panel.titleField'),
-          value: settings.panel.title ?? t(locale, 'panel.defaultTitle'),
+          value: (settings.panel.title ?? t(locale, 'panel.defaultTitle')).slice(0, 256),
           inline: true,
         },
         {
@@ -201,7 +201,7 @@ export function buildSettingsView(
         },
         {
           name: t(locale, 'settings.panel.buttonField'),
-          value: btnInfo,
+          value: btnInfo.slice(0, 1024),
           inline: false,
         },
         {
@@ -786,6 +786,7 @@ export async function handleSettingsInteraction(
             .setCustomId('title')
             .setLabel(t(locale, 'settings.panel.modalTitleLabel').slice(0, 45))
             .setStyle(TextInputStyle.Short)
+            .setMaxLength(256)
             .setValue(data.settings.panel.title ?? '')
             .setRequired(false),
         ),
@@ -826,16 +827,16 @@ export async function handleSettingsInteraction(
       deps.store.update(
         guildId,
         (d) => {
-          d.settings.panel.title = title || null;
-          d.settings.panel.description = description || null;
+          d.settings.panel.title = title ? title.slice(0, 256) : null;
+          d.settings.panel.description = description ? description.slice(0, 4096) : null;
           d.settings.panel.color = validColor;
           return d.settings;
         },
         guildLocale,
       ),
     );
-    await refreshPanelMessage(guild as unknown as PanelGuildLike, settings, deps.logger);
     await replyModalView(interaction, buildSettingsView('panel', settings, locale));
+    await refreshPanelMessage(guild as unknown as PanelGuildLike, settings, deps.logger);
     return true;
   }
 
@@ -850,6 +851,7 @@ export async function handleSettingsInteraction(
             .setCustomId('button_label')
             .setLabel(t(locale, 'settings.panel.modalBtnLabel').slice(0, 45))
             .setStyle(TextInputStyle.Short)
+            .setMaxLength(80)
             .setValue(data.settings.panel.buttonLabel ?? '')
             .setRequired(false),
         ),
@@ -858,6 +860,7 @@ export async function handleSettingsInteraction(
             .setCustomId('button_emoji')
             .setLabel(t(locale, 'settings.panel.modalBtnEmoji').slice(0, 45))
             .setStyle(TextInputStyle.Short)
+            .setMaxLength(64)
             .setValue(data.settings.panel.buttonEmoji ?? '')
             .setRequired(false),
         ),
@@ -883,15 +886,15 @@ export async function handleSettingsInteraction(
         guildId,
         (d) => {
           d.settings.panel.buttonLabel = buttonLabel ? buttonLabel.slice(0, 80) : null;
-          d.settings.panel.buttonEmoji = buttonEmoji || null;
-          d.settings.panel.welcomeMessage = welcome || null;
+          d.settings.panel.buttonEmoji = buttonEmoji ? buttonEmoji.slice(0, 64) : null;
+          d.settings.panel.welcomeMessage = welcome ? welcome.slice(0, 4000) : null;
           return d.settings;
         },
         guildLocale,
       ),
     );
-    await refreshPanelMessage(guild as unknown as PanelGuildLike, settings, deps.logger);
     await replyModalView(interaction, buildSettingsView('panel', settings, locale));
+    await refreshPanelMessage(guild as unknown as PanelGuildLike, settings, deps.logger);
     return true;
   }
 
@@ -910,8 +913,8 @@ export async function handleSettingsInteraction(
         guildLocale,
       ),
     );
-    await refreshPanelMessage(guild as unknown as PanelGuildLike, settings, deps.logger);
     await interaction.update(buildSettingsView('panel', settings, locale));
+    await refreshPanelMessage(guild as unknown as PanelGuildLike, settings, deps.logger);
     return true;
   }
 
@@ -1002,8 +1005,8 @@ export async function handleSettingsInteraction(
         guildLocale,
       ),
     );
-    await refreshPanelMessage(guild as unknown as PanelGuildLike, settings, deps.logger);
     await replyModalView(interaction, buildSettingsView('types', settings, locale));
+    await refreshPanelMessage(guild as unknown as PanelGuildLike, settings, deps.logger);
     return true;
   }
 
@@ -1027,8 +1030,8 @@ export async function handleSettingsInteraction(
         guildLocale,
       ),
     );
-    await refreshPanelMessage(guild as unknown as PanelGuildLike, settings, deps.logger);
     await interaction.update(buildSettingsView('types', settings, locale));
+    await refreshPanelMessage(guild as unknown as PanelGuildLike, settings, deps.logger);
     return true;
   }
 
@@ -1121,15 +1124,17 @@ export async function handleSettingsInteraction(
         guildLocale,
       ),
     );
-    await refreshPanelMessage(guild as unknown as PanelGuildLike, settings, deps.logger);
     const detail = buildTypeDetailView(typeId, settings, locale);
     await replyModalView(interaction, detail ?? buildSettingsView('types', settings, locale));
+    await refreshPanelMessage(guild as unknown as PanelGuildLike, settings, deps.logger);
     return true;
   }
 
   if (interaction.isRoleSelectMenu() && customId.startsWith('ticket:cfg:types:roles:')) {
     const typeId = customId.slice('ticket:cfg:types:roles:'.length);
-    const roleIds = interaction.values.slice(0, MAX_GLOBAL_SUPPORT_ROLES);
+    const roleIds = interaction.values
+      .filter((id) => id !== guild.roles.everyone.id)
+      .slice(0, MAX_GLOBAL_SUPPORT_ROLES);
     const settings = await deps.mutex.run(guildId, () =>
       deps.store.update(
         guildId,
@@ -1415,7 +1420,9 @@ export async function handleSettingsInteraction(
 
   // --- ROLES ---
   if (interaction.isRoleSelectMenu() && customId === 'ticket:cfg:roles:select') {
-    const roleIds = interaction.values.slice(0, MAX_GLOBAL_SUPPORT_ROLES);
+    const roleIds = interaction.values
+      .filter((id) => id !== guild.roles.everyone.id)
+      .slice(0, MAX_GLOBAL_SUPPORT_ROLES);
     const settings = await deps.mutex.run(guildId, () =>
       deps.store.update(
         guildId,

@@ -329,12 +329,12 @@ export function normalizeSettings(raw: unknown): GuildSettings {
     autoCloseIdleHours: idleHours,
     autoCloseWarnHours: warnHours,
     panel: {
-      title: asStringOrNull(panelRaw.title),
-      description: asStringOrNull(panelRaw.description),
+      title: asStringOrNull(panelRaw.title)?.slice(0, 256) ?? null,
+      description: asStringOrNull(panelRaw.description)?.slice(0, 4096) ?? null,
       color: normalizedColor ?? DEFAULT_PANEL_COLOR,
-      buttonLabel: asStringOrNull(panelRaw.buttonLabel),
-      buttonEmoji: asStringOrNull(panelRaw.buttonEmoji),
-      welcomeMessage: asStringOrNull(panelRaw.welcomeMessage),
+      buttonLabel: asStringOrNull(panelRaw.buttonLabel)?.slice(0, 80) ?? null,
+      buttonEmoji: asStringOrNull(panelRaw.buttonEmoji)?.slice(0, 64) ?? null,
+      welcomeMessage: asStringOrNull(panelRaw.welcomeMessage)?.slice(0, 4000) ?? null,
     },
   };
 }

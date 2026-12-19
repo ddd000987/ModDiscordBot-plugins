@@ -42,7 +42,7 @@ import {
   buildSettingsView,
   handleSettingsInteraction,
 } from './settings-menu.ts';
-import { isStaff, type StaffMemberLike } from './staff.ts';
+import { hasManageGuild, isStaff, type StaffMemberLike } from './staff.ts';
 import { t } from './i18n.ts';
 import type { FormAnswer, PanelStyle, TicketMode } from './settings.ts';
 
@@ -161,6 +161,14 @@ export default definePlugin({
         return;
       }
 
+      if (!hasManageGuild(interaction.member as StaffMemberLike | null)) {
+        await interaction.reply({
+          content: t(locale, 'common.noPermission'),
+          flags: MessageFlags.Ephemeral,
+        });
+        return;
+      }
+
       const guild = interaction.guild;
       const targetChannel = interaction.options.getChannel('channel') ?? interaction.channel;
       if (
@@ -190,7 +198,11 @@ export default definePlugin({
         const oldMessageId = data.settings.panelMessageId;
 
         if (category) data.settings.categoryId = category.id;
-        if (supportRole && !data.settings.supportRoleIds.includes(supportRole.id)) {
+        if (
+          supportRole &&
+          supportRole.id !== guild.roles.everyone.id &&
+          !data.settings.supportRoleIds.includes(supportRole.id)
+        ) {
           data.settings.supportRoleIds = [supportRole.id, ...data.settings.supportRoleIds].slice(
             0,
             10,
@@ -241,6 +253,14 @@ export default definePlugin({
       if (!interaction.guild || !interaction.guildId) {
         await interaction.reply({
           content: t(locale, 'common.guildOnly'),
+          flags: MessageFlags.Ephemeral,
+        });
+        return;
+      }
+
+      if (!hasManageGuild(interaction.member as StaffMemberLike | null)) {
+        await interaction.reply({
+          content: t(locale, 'common.noPermission'),
           flags: MessageFlags.Ephemeral,
         });
         return;
