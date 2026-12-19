@@ -10,6 +10,7 @@
 | --- | --- |
 | [客服工單](ticket/README.md) | 可自訂的客服工單系統，支援頻道或討論串模式、表單、工單類型、對話紀錄、認領與自動關閉。 |
 | [公告與排程](announcement/README.md) | 使用 `/announce` 預覽、發布或排程純文字訊息及造型公告。 |
+| [投票](poll/README.md) | 使用 `/poll create` 建立記名或不記名投票，可限制身分組並設定單選或多選。 |
 | [活躍成員統計](activity/README.md) | 使用 `/activity setup` 選擇統計頻道，查看成員活躍度與排行，不保存訊息正文。 |
 
 ## 安裝方式

@@ -1,0 +1,18 @@
+{
+  "id": "poll",
+  "version": "1.0.0",
+  "main": "index.js",
+  "apiVersion": 1,
+  "author": "ModDiscordBot",
+  "name": { "en": "Polls", "zh-TW": "投票" },
+  "description": {
+    "en": "Run named or anonymous polls with role restrictions, deadlines and automatic results.",
+    "zh-TW": "建立記名或不記名投票，支援身分組限制、定時截止與自動開票。"
+  },
+  "settingsNote": {
+    "en": "Use /poll create, manage and settings with Manage Server. Members can use /poll list.",
+    "zh-TW": "具管理伺服器權限者可用 /poll create、manage 及 settings。成員可用 /poll list。"
+  },
+  "intents": ["Guilds"],
+  "permissions": ["ViewChannel", "SendMessages", "EmbedLinks", "ReadMessageHistory"]
+}
