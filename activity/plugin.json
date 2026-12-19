@@ -1,0 +1,18 @@
+{
+  "id": "activity",
+  "apiVersion": 1,
+  "name": { "en": "Member Activity", "zh-TW": "活躍成員統計" },
+  "description": {
+    "en": "Measure participation in selected public channels with private reports and optional rankings.",
+    "zh-TW": "統計指定公開頻道的參與情況，提供私人報表與可選用的排行榜。"
+  },
+  "version": "1.0.0",
+  "main": "index.js",
+  "author": "ModDiscordBot",
+  "intents": ["Guilds", "GuildMessages"],
+  "permissions": ["ViewChannel", "SendMessages", "EmbedLinks"],
+  "settingsNote": {
+    "en": "Off by default. Use /activity setup with Manage Server. No Message Content intent needed.",
+    "zh-TW": "預設關閉。請以管理伺服器權限使用 /activity setup，不需要訊息內容意圖。"
+  }
+}
