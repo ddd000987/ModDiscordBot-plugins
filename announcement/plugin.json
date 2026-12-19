@@ -1,0 +1,10 @@
+{
+  "id": "announcement",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "name": {"en":"Announcements","zh-TW":"公告與排程"},
+  "description": {"en":"Preview and schedule text announcements and cards with /announce.","zh-TW":"使用 /announce 預覽及排程純文字或卡片公告。"},
+  "intents": ["Guilds"],
+  "permissions": ["ViewChannel","SendMessages","EmbedLinks"],
+  "settingsNote": {"en":"Use /announce timezone for the server's default time zone.","zh-TW":"使用 /announce timezone 設定伺服器預設時區。"}
+}

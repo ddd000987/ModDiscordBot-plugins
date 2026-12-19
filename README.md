@@ -9,6 +9,7 @@ Official plugin store repository for [ModDiscordBot](https://github.com/ddd00098
 | Name | Description |
 | --- | --- |
 | [Tickets](ticket/README.md) | Configurable support ticket system with channel or thread modes, forms, types, transcripts, claiming, and auto-close. |
+| [Announcements](announcement/README.md) | Preview, send and schedule plain messages or styled announcements with `/announce`. |
 | [Activity](activity/README.md) | Opt in to channel statistics and member rankings without storing message content. Start with `/activity setup`. |
 
 ## Installation
