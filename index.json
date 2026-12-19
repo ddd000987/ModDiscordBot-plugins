@@ -1,10 +1,60 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T16:20:13.974Z",
+  "generatedAt": "2026-12-19T09:22:43.796Z",
   "plugins": [
     {
-      "id": "member-log",
+      "id": "activity",
       "version": "1.0.0",
+      "apiVersion": 1,
+      "name": {
+        "en": "Member Activity",
+        "zh-TW": "活躍成員統計"
+      },
+      "description": {
+        "en": "Measure participation in selected public channels with private reports and optional rankings.",
+        "zh-TW": "統計指定公開頻道的參與情況，提供私人報表與可選用的排行榜。"
+      },
+      "author": "ModDiscordBot",
+      "intents": [
+        "Guilds",
+        "GuildMessages"
+      ],
+      "permissions": [
+        "ViewChannel",
+        "SendMessages",
+        "EmbedLinks"
+      ],
+      "size": 15632,
+      "sha256": "fb9d77bf4dbe1b18e161ccab90cfc0c423017529c6a211ca3c7ff3914266da70",
+      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/activity-v1.0.0/activity-1.0.0.zip"
+    },
+    {
+      "id": "announcement",
+      "version": "1.0.0",
+      "apiVersion": 1,
+      "name": {
+        "en": "Announcements",
+        "zh-TW": "公告與排程"
+      },
+      "description": {
+        "en": "Preview and schedule text announcements and cards with /announce.",
+        "zh-TW": "使用 /announce 預覽及排程純文字或卡片公告。"
+      },
+      "intents": [
+        "Guilds"
+      ],
+      "permissions": [
+        "ViewChannel",
+        "SendMessages",
+        "EmbedLinks"
+      ],
+      "size": 19553,
+      "sha256": "74499b1ad1823edce1411e3974dd7faa65fd42dda2fb45f98c168fcb8770fefd",
+      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/announcement-v1.0.0/announcement-1.0.0.zip"
+    },
+    {
+      "id": "member-log",
+      "version": "1.0.1",
       "apiVersion": 1,
       "name": {
         "en": "Member Log",
@@ -24,13 +74,39 @@
         "SendMessages",
         "EmbedLinks"
       ],
-      "size": 9810,
-      "sha256": "e7fbee2c583e1b06d2690408f19482e471ba1b9835416e69cf8f5a18aeda50a1",
-      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/member-log-v1.0.0/member-log-1.0.0.zip"
+      "size": 9934,
+      "sha256": "709ff2c650f2e46ce67c75a155d3d9784f1d23d4490cf07fabf855ddf55ea7e2",
+      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/member-log-v1.0.1/member-log-1.0.1.zip"
+    },
+    {
+      "id": "poll",
+      "version": "1.0.0",
+      "apiVersion": 1,
+      "name": {
+        "en": "Polls",
+        "zh-TW": "投票"
+      },
+      "description": {
+        "en": "Run named or anonymous polls with role restrictions, deadlines and automatic results.",
+        "zh-TW": "建立記名或不記名投票，支援身分組限制、定時截止與自動開票。"
+      },
+      "author": "ModDiscordBot",
+      "intents": [
+        "Guilds"
+      ],
+      "permissions": [
+        "ViewChannel",
+        "SendMessages",
+        "EmbedLinks",
+        "ReadMessageHistory"
+      ],
+      "size": 15542,
+      "sha256": "dfcfbcd7602a9442b23a91f31cfcc5a198a052d6cd162eb5bee7ea6063016c51",
+      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/poll-v1.0.0/poll-1.0.0.zip"
     },
     {
       "id": "roles",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "apiVersion": 1,
       "name": {
         "en": "Roles",
@@ -44,6 +120,7 @@
       "intents": [
         "Guilds",
         "GuildMembers",
+        "GuildMessages",
         "GuildMessageReactions"
       ],
       "permissions": [
@@ -54,13 +131,13 @@
         "AddReactions",
         "ManageRoles"
       ],
-      "size": 21570,
-      "sha256": "a6aa1cdbcace8e0fdf7737831083db3b2fc90d6a2eec6ab69fdf88f495b975be",
-      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/roles-v1.0.0/roles-1.0.0.zip"
+      "size": 21638,
+      "sha256": "656da69d5a41543fe47edf1fabe7cf1699d10ab16cebf5e37edd663d340213a4",
+      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/roles-v1.0.1/roles-1.0.1.zip"
     },
     {
       "id": "ticket",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "apiVersion": 1,
       "name": {
         "en": "Tickets",
@@ -73,7 +150,8 @@
       "author": "ModDiscordBot",
       "intents": [
         "Guilds",
-        "GuildMessages"
+        "GuildMessages",
+        "MessageContent"
       ],
       "permissions": [
         "ViewChannel",
@@ -87,13 +165,13 @@
         "CreatePrivateThreads",
         "SendMessagesInThreads"
       ],
-      "size": 31209,
-      "sha256": "61dafcab38ad4d87a37265f76290492a9ca03780edd2562b71e34f4f8020c79c",
-      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/ticket-v1.0.2/ticket-1.0.2.zip"
+      "size": 31685,
+      "sha256": "f01299c7837547c2b2a2d18899878b31009c2aaabb76ad134f01090843eaf140",
+      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/ticket-v1.0.3/ticket-1.0.3.zip"
     },
     {
       "id": "tts",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "apiVersion": 1,
       "name": {
         "en": "Text to Speech",
@@ -115,9 +193,9 @@
         "Connect",
         "Speak"
       ],
-      "size": 1869790,
-      "sha256": "3c5c13928c048d4e12e88003ec9ec149652a8d0fd919804068fcf98054d6cb16",
-      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/tts-v1.0.0/tts-1.0.0.zip"
+      "size": 1869918,
+      "sha256": "cb592dd697d6c06e19cb262c96a39d3b222d24c32248bbd9fff1439561e05146",
+      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/tts-v1.0.1/tts-1.0.1.zip"
     }
   ]
 }
