@@ -15,7 +15,62 @@ export const BULK_CANCEL_PREFIX = 'roles:bulk:cancel:';
 export const BULK_CONFIRM_TIMEOUT_MS = 60_000;
 export const BULK_PROGRESS_INTERVAL_MS = 3_000;
 
+/** Stop a job after this many failed members in a row. */
+export const BULK_MAX_CONSECUTIVE_FAILURES = 5;
+/** Jobs at least this large get a "this may take a while" note on the confirm prompt. */
+export const BULK_LARGE_JOB_THRESHOLD = 200;
+/** Do not show a time estimate until this many members have been processed. */
+const BULK_ETA_MIN_SAMPLES = 5;
+
 export type BulkAction = 'give' | 'take';
+
+/**
+ * How a failed role change affects the rest of the job:
+ * - `fatal`: the bot cannot change this role for anyone (missing permission, role moved
+ *   above the bot, role deleted). Every further request would fail too and count toward
+ *   Discord's invalid request limit, so the job must stop.
+ * - `skip`: the member left the server; not an error.
+ * - `member`: something went wrong for this member only.
+ */
+export type BulkErrorKind = 'fatal' | 'skip' | 'member';
+
+const FATAL_API_CODES = new Set([
+  50001, // Missing Access
+  50013, // Missing Permissions
+  10011, // Unknown Role
+]);
+const UNKNOWN_MEMBER_CODE = 10007;
+
+export function classifyBulkError(err: unknown): BulkErrorKind {
+  if (typeof err !== 'object' || err === null) return 'member';
+  const { status, code } = err as { status?: unknown; code?: unknown };
+  if (code === UNKNOWN_MEMBER_CODE) return 'skip';
+  if (typeof code === 'number' && FATAL_API_CODES.has(code)) return 'fatal';
+  if (status === 401 || status === 403) return 'fatal';
+  return 'member';
+}
+
+/**
+ * Estimate the time left from the average time per member so far.
+ * Returns null until there are enough samples to be meaningful.
+ */
+export function estimateRemainingMs(
+  elapsedMs: number,
+  processed: number,
+  total: number,
+): number | null {
+  if (processed < BULK_ETA_MIN_SAMPLES || processed >= total || elapsedMs <= 0) return null;
+  return Math.round((elapsedMs / processed) * (total - processed));
+}
+
+/** Localized "about N min" / "less than a minute" text for a remaining-time estimate. */
+export function formatEta(locale: string, remainingMs: number): string {
+  const minutes = Math.ceil(remainingMs / 60_000);
+  if (minutes <= 1) return t(locale, 'bulk.etaUnderMinute');
+  if (minutes < 120) return t(locale, 'bulk.etaMinutes', { minutes });
+  const hours = Math.floor(minutes / 60);
+  return t(locale, 'bulk.etaHours', { hours, minutes: minutes % 60 });
+}
 
 export interface BulkMemberSubject {
   id: string;
@@ -200,8 +255,11 @@ export class BulkManager {
     let succeeded = 0;
     let skipped = 0;
     let failed = 0;
-    let lastEditAt = Date.now();
+    const startedAt = Date.now();
+    let lastEditAt = startedAt;
     let tokenExpired = false;
+    let consecutiveFailures = 0;
+    let abortKey: 'bulk.abortedForbidden' | 'bulk.abortedFailures' | null = null;
 
     for (const memberId of job.memberIds) {
       if (this.disposed) {
@@ -232,27 +290,56 @@ export class BulkManager {
             succeeded++;
           }
         }
+        consecutiveFailures = 0;
       } catch (err) {
-        failed++;
-        this.logger.warn(
-          `Bulk ${job.action} failed for member ${memberId} in guild ${job.guildId}:`,
-          err,
-        );
+        const kind = classifyBulkError(err);
+        if (kind === 'skip') {
+          skipped++;
+          consecutiveFailures = 0;
+        } else {
+          failed++;
+          consecutiveFailures++;
+          this.logger.warn(
+            `Bulk ${job.action} failed for member ${memberId} in guild ${job.guildId}:`,
+            err,
+          );
+          if (kind === 'fatal') {
+            abortKey = 'bulk.abortedForbidden';
+          } else if (consecutiveFailures >= BULK_MAX_CONSECUTIVE_FAILURES) {
+            abortKey = 'bulk.abortedFailures';
+          }
+        }
       }
 
       processed++;
 
+      if (abortKey) {
+        this.logger.warn(
+          `Stopping bulk ${job.action} in guild ${job.guildId} after ${processed}/${total} members: ${
+            abortKey === 'bulk.abortedForbidden'
+              ? 'the bot can no longer change this role'
+              : `${consecutiveFailures} failures in a row`
+          }.`,
+        );
+        break;
+      }
+
       if (!tokenExpired && Date.now() - lastEditAt >= BULK_PROGRESS_INTERVAL_MS) {
         lastEditAt = Date.now();
+        const remainingMs = estimateRemainingMs(lastEditAt - startedAt, processed, total);
+        const progress = t(job.locale, 'bulk.progress', {
+          processed,
+          total,
+          succeeded,
+          skipped,
+          failed,
+        });
         try {
           await interaction.editReply({
-            content: t(job.locale, 'bulk.progress', {
-              processed,
-              total,
-              succeeded,
-              skipped,
-              failed,
-            }),
+            content:
+              remainingMs === null
+                ? progress
+                : `${progress}\n${t(job.locale, 'bulk.eta', { eta: formatEta(job.locale, remainingMs) })}`,
             components: [],
           });
         } catch (err) {
@@ -267,12 +354,16 @@ export class BulkManager {
 
     if (this.disposed) return;
 
-    const summaryKey = job.action === 'give' ? 'bulk.finishedGive' : 'bulk.finishedTake';
+    const summaryKey =
+      abortKey ?? (job.action === 'give' ? 'bulk.finishedGive' : 'bulk.finishedTake');
     const summaryParams = {
       target: `<@&${job.targetRoleId}>`,
       succeeded,
       skipped,
       failed,
+      processed,
+      total,
+      count: consecutiveFailures,
     };
 
     if (!tokenExpired) {

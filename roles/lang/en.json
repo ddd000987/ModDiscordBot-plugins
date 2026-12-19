@@ -68,5 +68,12 @@
   "bulk.starting": "Starting bulk role operation for **{total}** member(s)...",
   "bulk.progress": "Processing bulk role operation: **{processed}/{total}** (succeeded: {succeeded}, skipped: {skipped}, failed: {failed})...",
   "bulk.finishedGive": "Bulk give of {target} finished — succeeded: **{succeeded}**, skipped: **{skipped}**, failed: **{failed}**.",
-  "bulk.finishedTake": "Bulk take of {target} finished — succeeded: **{succeeded}**, skipped: **{skipped}**, failed: **{failed}**."
+  "bulk.finishedTake": "Bulk take of {target} finished — succeeded: **{succeeded}**, skipped: **{skipped}**, failed: **{failed}**.",
+  "bulk.eta": "Estimated time left: {eta}.",
+  "bulk.etaUnderMinute": "less than a minute",
+  "bulk.etaMinutes": "about {minutes} min",
+  "bulk.etaHours": "about {hours} h {minutes} min",
+  "bulk.largeJobNote": "Discord limits how fast roles can be changed, so this may take several minutes. Progress is shown here.",
+  "bulk.abortedForbidden": "Stopped after {processed}/{total} members: the bot can no longer change {target}. Check that it still has Manage Roles and that its role is above {target}, then run the command again (members who already have it are skipped). Succeeded: **{succeeded}**, skipped: **{skipped}**, failed: **{failed}**.",
+  "bulk.abortedFailures": "Stopped after {processed}/{total} members because {count} changes in a row failed. Check the console log for details, then run the command again (members who already have it are skipped). Succeeded: **{succeeded}**, skipped: **{skipped}**, failed: **{failed}**."
 }

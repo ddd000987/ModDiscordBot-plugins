@@ -33,7 +33,15 @@ import {
   removeMessagesFromData,
   removeReactionEntry,
 } from '../src/reaction.ts';
-import { computeBulkAffectedMemberIds } from '../src/bulk.ts';
+import {
+  BULK_CONFIRM_PREFIX,
+  BULK_MAX_CONSECUTIVE_FAILURES,
+  BulkManager,
+  classifyBulkError,
+  computeBulkAffectedMemberIds,
+  estimateRemainingMs,
+  formatEta,
+} from '../src/bulk.ts';
 import { RolesStore, StoreCorruptError } from '../src/store.ts';
 import { en, zhTW } from '../src/i18n.ts';
 
@@ -433,6 +441,123 @@ describe('bulk affected-member computation', () => {
       '2',
       '3',
     ]);
+  });
+});
+
+describe('bulk rate-limit safety and progress', () => {
+  const apiError = (status: number, code: number) =>
+    Object.assign(new Error(`api ${status}/${code}`), { status, code });
+
+  it('classifies API errors', () => {
+    assert.equal(classifyBulkError(apiError(403, 50013)), 'fatal');
+    assert.equal(classifyBulkError(apiError(403, 50001)), 'fatal');
+    assert.equal(classifyBulkError(apiError(404, 10011)), 'fatal');
+    assert.equal(classifyBulkError(apiError(401, 0)), 'fatal');
+    assert.equal(classifyBulkError(apiError(404, 10007)), 'skip');
+    assert.equal(classifyBulkError(apiError(500, 0)), 'member');
+    assert.equal(classifyBulkError(new Error('network')), 'member');
+    assert.equal(classifyBulkError('boom'), 'member');
+  });
+
+  it('estimates remaining time from the average so far', () => {
+    assert.equal(estimateRemainingMs(1_000, 2, 100), null);
+    assert.equal(estimateRemainingMs(10_000, 10, 100), 90_000);
+    assert.equal(estimateRemainingMs(10_000, 100, 100), null);
+  });
+
+  it('formats estimates in each language', () => {
+    assert.equal(formatEta('en', 30_000), 'less than a minute');
+    assert.equal(formatEta('en', 5 * 60_000), 'about 5 min');
+    assert.equal(formatEta('en', 150 * 60_000), 'about 2 h 30 min');
+    assert.equal(formatEta('zh-TW', 5 * 60_000), '約 5 分鐘');
+  });
+
+  function runJob(memberIds: string[], addRole: (id: string) => Promise<void>) {
+    const logger = { info() {}, warn() {}, error() {} };
+    const manager = new BulkManager(logger as never);
+    const calls: string[] = [];
+    const replies: string[] = [];
+    const members = new Map(
+      memberIds.map((id) => [
+        id,
+        {
+          id,
+          roles: {
+            cache: new Map<string, unknown>(),
+            add: async () => {
+              calls.push(id);
+              await addRole(id);
+            },
+            remove: async () => {},
+          },
+        },
+      ]),
+    );
+    const guild = {
+      id: GUILD_ID,
+      members: { cache: members, fetch: async () => null },
+      channels: { fetch: async () => null },
+    };
+    const { jobId } = manager.createPendingJob({
+      guildId: GUILD_ID,
+      channelId: 'c1',
+      invokerId: 'u1',
+      invokerTag: 'user#0001',
+      action: 'give',
+      targetRoleId: ROLE_B,
+      memberIds,
+      locale: 'en',
+      guildLocale: 'en',
+    });
+    const interaction = {
+      customId: `${BULK_CONFIRM_PREFIX}${jobId}`,
+      locale: 'en',
+      user: { id: 'u1' },
+      guild,
+      update: async () => {},
+      reply: async () => {},
+      editReply: async (opts: { content: string }) => {
+        replies.push(opts.content);
+      },
+    };
+    return manager
+      .handleButtonInteraction(interaction as never)
+      .then(() => ({ calls, finalReply: replies.at(-1) ?? '' }));
+  }
+
+  const ids = Array.from({ length: 20 }, (_, i) => `m${i}`);
+
+  it('stops at the first permission error', async () => {
+    const { calls, finalReply } = await runJob(ids, async (id) => {
+      if (id === 'm3') throw apiError(403, 50013);
+    });
+    assert.equal(calls.length, 4);
+    assert.match(finalReply, /Stopped after 4\/20 members: the bot can no longer change/);
+    assert.match(finalReply, /Succeeded: \*\*3\*\*/);
+  });
+
+  it(`stops after ${BULK_MAX_CONSECUTIVE_FAILURES} failures in a row`, async () => {
+    const { calls, finalReply } = await runJob(ids, async (id) => {
+      if (id !== 'm0') throw apiError(500, 0);
+    });
+    assert.equal(calls.length, 1 + BULK_MAX_CONSECUTIVE_FAILURES);
+    assert.match(finalReply, new RegExp(`${BULK_MAX_CONSECUTIVE_FAILURES} changes in a row failed`));
+  });
+
+  it('counts members who left as skipped and finishes', async () => {
+    const { calls, finalReply } = await runJob(ids, async (id) => {
+      if (Number(id.slice(1)) % 2 === 0) throw apiError(404, 10007);
+    });
+    assert.equal(calls.length, 20);
+    assert.match(finalReply, /finished — succeeded: \*\*10\*\*, skipped: \*\*10\*\*, failed: \*\*0\*\*/);
+  });
+
+  it('keeps going past isolated failures', async () => {
+    const { calls, finalReply } = await runJob(ids, async (id) => {
+      if (id === 'm5' || id === 'm9') throw apiError(500, 0);
+    });
+    assert.equal(calls.length, 20);
+    assert.match(finalReply, /failed: \*\*2\*\*/);
   });
 });
 

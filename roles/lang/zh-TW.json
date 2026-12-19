@@ -68,5 +68,12 @@
   "bulk.starting": "開始執行批次身份組作業，共 **{total}** 位成員……",
   "bulk.progress": "批次身份組處理中：**{processed}/{total}**（成功：{succeeded}、略過：{skipped}、失敗：{failed}）……",
   "bulk.finishedGive": "批次給予 {target} 完成 — 成功：**{succeeded}**、略過：**{skipped}**、失敗：**{failed}**。",
-  "bulk.finishedTake": "批次收回 {target} 完成 — 成功：**{succeeded}**、略過：**{skipped}**、失敗：**{failed}**。"
+  "bulk.finishedTake": "批次收回 {target} 完成 — 成功：**{succeeded}**、略過：**{skipped}**、失敗：**{failed}**。",
+  "bulk.eta": "預估剩餘時間：{eta}。",
+  "bulk.etaUnderMinute": "不到 1 分鐘",
+  "bulk.etaMinutes": "約 {minutes} 分鐘",
+  "bulk.etaHours": "約 {hours} 小時 {minutes} 分鐘",
+  "bulk.largeJobNote": "Discord 會限制修改身份組的速度，這可能需要好幾分鐘，進度會顯示在這裡。",
+  "bulk.abortedForbidden": "處理到 {processed}/{total} 位成員時停止：機器人已經無法修改 {target}。請確認機器人仍有「管理身份組」權限，且它的身份組在 {target} 之上，再重新執行指令（已有該身份組的成員會被略過）。成功：**{succeeded}**、略過：**{skipped}**、失敗：**{failed}**。",
+  "bulk.abortedFailures": "處理到 {processed}/{total} 位成員時停止：連續 {count} 次修改失敗。請查看主控台記錄，再重新執行指令（已有該身份組的成員會被略過）。成功：**{succeeded}**、略過：**{skipped}**、失敗：**{failed}**。"
 }

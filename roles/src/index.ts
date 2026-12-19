@@ -25,6 +25,7 @@ import {
 import {
   BULK_CANCEL_PREFIX,
   BULK_CONFIRM_PREFIX,
+  BULK_LARGE_JOB_THRESHOLD,
   BulkManager,
   computeBulkAffectedMemberIds,
   type BulkAction,
@@ -1138,12 +1139,17 @@ export default definePlugin({
       const hasLabel = hasRoleOpt.id === guild.id ? '@everyone' : `<@&${hasRoleOpt.id}>`;
       const confirmKey = action === 'give' ? 'bulk.confirmGive' : 'bulk.confirmTake';
 
+      const confirmText = t(locale, confirmKey, {
+        count: affectedIds.length,
+        has: hasLabel,
+        target: `<@&${roleCheck.role.id}>`,
+      });
+
       await interaction.editReply({
-        content: t(locale, confirmKey, {
-          count: affectedIds.length,
-          has: hasLabel,
-          target: `<@&${roleCheck.role.id}>`,
-        }),
+        content:
+          affectedIds.length >= BULK_LARGE_JOB_THRESHOLD
+            ? `${confirmText}\n${t(locale, 'bulk.largeJobNote')}`
+            : confirmText,
         components: [row],
         allowedMentions: { parse: [] },
       });
