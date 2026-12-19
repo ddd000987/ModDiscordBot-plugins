@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1
+
+- The plugin now requests the Server Messages intent, so deleting a role panel or reaction-role message cleans up its saved data as intended.
+- Removing a reaction role for an emoji such as ❤️ now also removes the bot's own reaction from the message.
+
+---
+
+- 插件現在會要求「伺服器訊息」意圖，刪除身分組面板或反應身分組訊息時，會如預期清除對應的資料。
+- 移除 ❤️ 這類 emoji 的反應身分組時，也會一併移除機器人在訊息上的反應。
+
 ## 1.0.0
 
 First release: self-assign button role panels (toggle, add-only, and unique modes), reaction roles on any message, manual role assignment, and bulk role give/take with confirmation and progress updates. Includes hierarchy and dangerous-permission safety checks, startup and guild-join console warnings for unassignable or missing configured roles and missing Manage Roles permission, and full English and Traditional Chinese localization.

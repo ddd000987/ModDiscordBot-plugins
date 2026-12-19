@@ -4,9 +4,16 @@ import type { MemberLogSettings, NotificationStyle } from './settings.ts';
 
 export const NEW_ACCOUNT_THRESHOLD_MS = 7 * 24 * 60 * 60 * 1000;
 export const MAX_ROLES_FIELD_LENGTH = 1024;
+export const MAX_TEXT_CONTENT_LENGTH = 2000;
+export const MAX_EMBED_DESCRIPTION_LENGTH = 4096;
 export const JOIN_EMBED_COLOR = 0x57f287;
 export const LEAVE_EMBED_COLOR = 0xed4245;
 export const STATUS_EMBED_COLOR = 0x5865f2;
+
+function clampText(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, Math.max(0, maxLength - 1))}…`;
+}
 
 export interface TemplateContext {
   userId: string;
@@ -119,9 +126,10 @@ export function buildJoinPayload(
   const allowedMentions = { parse: [] as [], users: [data.userId] };
 
   if (style === 'text') {
+    const warning = newAccount ? `\n${t(locale, 'text.newAccountWarning')}` : '';
     const content = newAccount
-      ? `${rendered}\n${t(locale, 'text.newAccountWarning')}`
-      : rendered;
+      ? `${clampText(rendered, MAX_TEXT_CONTENT_LENGTH - warning.length)}${warning}`
+      : clampText(rendered, MAX_TEXT_CONTENT_LENGTH);
     return {
       content,
       allowedMentions,
@@ -135,7 +143,7 @@ export function buildJoinPayload(
       name: data.username,
       iconURL: data.avatarUrl ?? undefined,
     })
-    .setDescription(rendered)
+    .setDescription(clampText(rendered, MAX_EMBED_DESCRIPTION_LENGTH))
     .addFields(
       { name: t(locale, 'embed.userId'), value: data.userId, inline: true },
       {
@@ -185,7 +193,7 @@ export function buildLeavePayload(
 
   if (style === 'text') {
     return {
-      content: rendered,
+      content: clampText(rendered, MAX_TEXT_CONTENT_LENGTH),
       allowedMentions,
     };
   }
@@ -196,7 +204,7 @@ export function buildLeavePayload(
       name: data.username,
       iconURL: data.avatarUrl ?? undefined,
     })
-    .setDescription(rendered)
+    .setDescription(clampText(rendered, MAX_EMBED_DESCRIPTION_LENGTH))
     .addFields({ name: t(locale, 'embed.userId'), value: data.userId, inline: true })
     .setFooter({ text: t(locale, 'embed.memberCount', { count: data.memberCount }) })
     .setTimestamp(nowMs);

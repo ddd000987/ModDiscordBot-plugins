@@ -65,6 +65,21 @@ export function findReactionEntry(
   return record.entries.find((e) => e.emojiKey === emojiKey) ?? null;
 }
 
+/**
+ * Finds a cached Discord reaction matching the normalized emoji key (handles
+ * Unicode emojis whose cached name includes or omits variation selector U+FE0F).
+ */
+export function findCachedReactionByEmojiKey<
+  T extends { emoji: { id?: string | null; name?: string | null } },
+>(reactions: Iterable<T>, emojiKey: string): T | undefined {
+  for (const reaction of reactions) {
+    if (getReactionEmojiKey(reaction.emoji) === emojiKey) {
+      return reaction;
+    }
+  }
+  return undefined;
+}
+
 export function removeMessagesFromData(
   data: GuildRolesData,
   messageIds: Iterable<string>,

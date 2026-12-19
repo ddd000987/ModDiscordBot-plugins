@@ -1,6 +1,6 @@
 {
   "id": "roles",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "apiVersion": 1,
   "main": "index.js",
   "name": {
@@ -19,6 +19,7 @@
   "intents": [
     "Guilds",
     "GuildMembers",
+    "GuildMessages",
     "GuildMessageReactions"
   ],
   "permissions": [

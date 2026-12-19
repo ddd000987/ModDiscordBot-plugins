@@ -224,6 +224,7 @@ export class TtsSpeaker {
       const onDestroyed = () =>
         finish(new TtsError('disconnected', 'Voice connection destroyed during playback'));
       const onAbort = () => {
+        cleanup();
         try {
           player.stop(true);
         } catch {
@@ -231,7 +232,7 @@ export class TtsSpeaker {
         }
         finish(
           timedOut
-            ? new TtsError('timeout', `TTS playback timed out after ${SPEAK_TIMEOUT_MS}ms`)
+            ? new TtsError('timeout', `TTS playback timed out after ${playbackMs + SPEAK_TIMEOUT_MS}ms`)
             : new TtsError('disconnected', 'TTS playback aborted'),
         );
       };

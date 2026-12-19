@@ -20,7 +20,9 @@ import {
   isNewAccount,
   JOIN_EMBED_COLOR,
   LEAVE_EMBED_COLOR,
+  MAX_EMBED_DESCRIPTION_LENGTH,
   MAX_ROLES_FIELD_LENGTH,
+  MAX_TEXT_CONTENT_LENGTH,
   NEW_ACCOUNT_THRESHOLD_MS,
   renderTemplate,
   type JoinMemberData,
@@ -199,6 +201,63 @@ describe('buildJoinPayload', () => {
     const textPayload = buildJoinPayload(baseMember, 'text', 'Hello {user}', 'en', now);
     assert.equal(textPayload.content, 'Hello Bob Display');
     assert.deepEqual(textPayload.allowedMentions, { parse: [], users: ['555000'] });
+  });
+
+  it('clamps expanded text content to 2000 chars and embed description to 4096 chars', () => {
+    const longServer = 'S'.repeat(100);
+    const repeatedTemplate = '{server} '.repeat(60); // 540 chars -> expands to > 6000 chars
+    const youngLongMember: JoinMemberData = {
+      ...baseMember,
+      guildName: longServer,
+      createdTimestamp: now - 60_000,
+    };
+
+    const joinText = buildJoinPayload(youngLongMember, 'text', repeatedTemplate, 'en', now);
+    assert.ok(joinText.content);
+    assert.ok(joinText.content.length <= MAX_TEXT_CONTENT_LENGTH);
+    assert.ok(joinText.content.endsWith('⚠️ New account (created less than 7 days ago)'));
+
+    const joinEmbed = buildJoinPayload(youngLongMember, 'embed', repeatedTemplate, 'en', now);
+    const joinDesc = (joinEmbed.embeds![0] as EmbedBuilder).toJSON().description!;
+    assert.ok(joinDesc.length <= MAX_EMBED_DESCRIPTION_LENGTH);
+
+    const leaveText = buildLeavePayload(
+      {
+        userId: '777111',
+        username: 'carol',
+        displayName: 'Carol',
+        avatarUrl: null,
+        joinedTimestamp: null,
+        roleIds: null,
+        guildName: longServer,
+        memberCount: 10,
+      },
+      'text',
+      repeatedTemplate,
+      'en',
+      now,
+    );
+    assert.ok(leaveText.content);
+    assert.ok(leaveText.content.length <= MAX_TEXT_CONTENT_LENGTH);
+
+    const leaveEmbed = buildLeavePayload(
+      {
+        userId: '777111',
+        username: 'carol',
+        displayName: 'Carol',
+        avatarUrl: null,
+        joinedTimestamp: null,
+        roleIds: null,
+        guildName: longServer,
+        memberCount: 10,
+      },
+      'embed',
+      repeatedTemplate,
+      'en',
+      now,
+    );
+    const leaveDesc = (leaveEmbed.embeds![0] as EmbedBuilder).toJSON().description!;
+    assert.ok(leaveDesc.length <= MAX_EMBED_DESCRIPTION_LENGTH);
   });
 });
 

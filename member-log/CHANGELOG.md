@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+- Join and leave messages are shortened to Discord's length limits, so a long custom template with many placeholders no longer makes the message fail to send.
+
+---
+
+- 加入與離開訊息會截短到 Discord 的字數上限，使用大量變數的長自訂範本不會再導致訊息送不出去。
+
 ## 1.0.0
 
 First release: customizable member join and leave notifications per server.

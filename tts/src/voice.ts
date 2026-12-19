@@ -86,22 +86,21 @@ export class VoiceManager {
     }
 
     const guildId = voiceChannel.guildId;
-    const existing = this.connections.get(guildId);
-    if (existing) {
-      const myVc = member.guild.members.me?.voice?.channel;
-      if (myVc?.id === voiceChannel.id) {
-        throw new VoiceJoinError('already_in');
-      }
-      this.leaveGuild(guildId);
-    }
-
-    const pending = this.pendingJoins.get(guildId);
-    if (pending) {
+    while (this.pendingJoins.has(guildId)) {
       try {
-        await pending;
+        await this.pendingJoins.get(guildId);
       } catch {
         // Ignore previous failed join
       }
+    }
+
+    const existing = this.connections.get(guildId);
+    if (existing) {
+      const myVcId = member.guild.members.me?.voice?.channelId ?? this.channelIds.get(guildId);
+      if (myVcId === voiceChannel.id) {
+        throw new VoiceJoinError('already_in');
+      }
+      this.leaveGuild(guildId);
     }
 
     const promise = this.doJoin(member, voiceChannel);
@@ -151,7 +150,23 @@ export class VoiceManager {
     }
 
     const guildId = voiceChannel.guildId;
-    connection.on(voice.VoiceConnectionStatus.Destroyed, () => {
+    connection.on(voice.VoiceConnectionStatus.Disconnected, async () => {
+      try {
+        await Promise.race([
+          voice.entersState(connection, voice.VoiceConnectionStatus.Signalling, 5_000),
+          voice.entersState(connection, voice.VoiceConnectionStatus.Connecting, 5_000),
+        ]);
+      } catch {
+        if (connection.state.status !== voice.VoiceConnectionStatus.Destroyed) {
+          try {
+            connection.destroy();
+          } catch {
+            // Ignore destroy errors
+          }
+        }
+      }
+    });
+    connection.once(voice.VoiceConnectionStatus.Destroyed, () => {
       this.onDestroyed(guildId, connection, voiceChannel.name);
     });
 

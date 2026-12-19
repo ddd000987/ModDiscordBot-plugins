@@ -3,6 +3,7 @@ import { MPEGDecoder } from 'mpg123-decoder';
 export const TARGET_SAMPLE_RATE = 48_000;
 
 function floatToInt16(sample: number): number {
+  if (!Number.isFinite(sample)) return 0;
   const clamped = Math.max(-1, Math.min(1, sample));
   return clamped < 0 ? Math.round(clamped * 32_768) : Math.round(clamped * 32_767);
 }

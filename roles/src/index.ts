@@ -50,6 +50,7 @@ import {
 } from './panel.ts';
 import {
   addReactionEntry,
+  findCachedReactionByEmojiKey,
   handleReactionChange,
   listReactionEntries,
   removeMessagesFromData,
@@ -933,7 +934,9 @@ export default definePlugin({
         if (botUserId) {
           const message = await fetchGuildMessage(guild, link.channelId, link.messageId);
           if (message) {
-            const reaction = message.reactions.cache.get(parsedEmoji.key);
+            const reaction =
+              message.reactions.cache.get(parsedEmoji.key) ??
+              findCachedReactionByEmojiKey(message.reactions.cache.values(), parsedEmoji.key);
             if (reaction) {
               try {
                 await reaction.users.remove(botUserId);

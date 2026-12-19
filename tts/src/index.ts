@@ -80,7 +80,7 @@ function formatJoinError(locale: string | null | undefined, err: unknown): strin
         return t(locale, 'join.timeout');
     }
   }
-  const message = err instanceof Error ? err.message : String(err);
+  const message = (err instanceof Error ? err.message : String(err)).slice(0, 500);
   return t(locale, 'join.failed', { error: message });
 }
 
@@ -120,16 +120,15 @@ export default definePlugin<Record<string, unknown>>({
       }
 
       ensureCurrentClient();
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
       if (!member) {
-        await interaction.reply({
+        await interaction.editReply({
           content: t(locale, 'join.notInVc'),
-          flags: MessageFlags.Ephemeral,
         });
         return;
       }
 
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       try {
         const { channel } = await voiceManager.joinUserVc(member as GuildMember);
         await interaction.editReply({
@@ -214,7 +213,7 @@ export default definePlugin<Record<string, unknown>>({
           });
           return;
         }
-        const message = err instanceof Error ? err.message : String(err);
+        const message = (err instanceof Error ? err.message : String(err)).slice(0, 500);
         logger.warn(`Failed to speak via /tts say in guild ${interaction.guildId}:`, err);
         await interaction.editReply({
           content: t(locale, 'say.failed', { error: message }),

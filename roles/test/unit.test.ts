@@ -27,6 +27,7 @@ import {
 } from '../src/panel.ts';
 import {
   addReactionEntry,
+  findCachedReactionByEmojiKey,
   findReactionEntry,
   listReactionEntries,
   removeMessagesFromData,
@@ -201,6 +202,14 @@ describe('emoji parsing and keys', () => {
     assert.ok(typed);
     assert.equal(typed.key, getReactionEmojiKey({ id: null, name: '\u2764' }));
     assert.equal(parseEmojiInput('\u2764')?.key, getReactionEmojiKey({ id: null, name: '\u2764\uFE0F' }));
+
+    const cached = [
+      { emoji: { id: null, name: '\u2764\uFE0F' } },
+      { emoji: { id: '123456789012345678', name: 'star' } },
+    ];
+    assert.equal(findCachedReactionByEmojiKey(cached, typed.key), cached[0]);
+    assert.equal(findCachedReactionByEmojiKey(cached, '123456789012345678'), cached[1]);
+    assert.equal(findCachedReactionByEmojiKey(cached, '🔥'), undefined);
   });
 });
 

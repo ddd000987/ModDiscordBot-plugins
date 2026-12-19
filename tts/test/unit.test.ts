@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import { describe, it } from 'node:test';
+import { ChannelType, PermissionsBitField } from 'discord.js';
 import { resampleTo48kStereoS16le, TARGET_SAMPLE_RATE } from '../src/audio.ts';
 import { DEFAULT_TTS_CONFIG, resolveTtsConfig } from '../src/config.ts';
 import { en, zhTW } from '../src/i18n.ts';
@@ -11,6 +13,7 @@ import {
   splitChunks,
   truncateText,
 } from '../src/text.ts';
+import { VoiceJoinError, VoiceManager } from '../src/voice.ts';
 
 describe('tts i18n locale parity', () => {
   it('en and zh-TW have identical key sets and non-empty values', () => {
@@ -192,5 +195,111 @@ describe('tts audio resampling', () => {
     assert.equal(pcm.readInt16LE(2), Math.round(-0.25 * 32_768));
     assert.equal(pcm.readInt16LE(4), Math.round(-0.5 * 32_768));
     assert.equal(pcm.readInt16LE(6), Math.round(0.25 * 32_767));
+  });
+
+  it('clamps non-finite float samples to 0 instead of throwing', () => {
+    const input = new Float32Array([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]);
+    const pcm = resampleTo48kStereoS16le([input], 48_000);
+    assert.equal(pcm.byteLength, 12);
+    for (let i = 0; i < 6; i++) {
+      assert.equal(pcm.readInt16LE(i * 2), 0);
+    }
+  });
+});
+
+describe('tts VoiceManager concurrency and disconnect recovery', () => {
+  it('serializes concurrent joins to the same VC and cleans up unrecovered disconnects', async () => {
+    type FakeConn = EventEmitter & { state: { status: string }; destroy: () => void };
+    let joinCount = 0;
+    let resolveReady!: () => void;
+    const createdConns: FakeConn[] = [];
+
+    const fakeVoiceModule = {
+      VoiceConnectionStatus: {
+        Ready: 'ready',
+        Signalling: 'signalling',
+        Connecting: 'connecting',
+        Disconnected: 'disconnected',
+        Destroyed: 'destroyed',
+      },
+      joinVoiceChannel() {
+        joinCount++;
+        const conn = Object.assign(new EventEmitter(), {
+          state: { status: 'signalling' },
+          destroy() {
+            if (conn.state.status === 'destroyed') return;
+            conn.state.status = 'destroyed';
+            conn.emit('destroyed');
+          },
+        });
+        createdConns.push(conn);
+        return conn;
+      },
+      async entersState(conn: { state: { status: string } }, status: string) {
+        if (status === 'ready') {
+          await new Promise<void>((r) => {
+            resolveReady = r;
+          });
+          conn.state.status = 'ready';
+          return conn;
+        }
+        throw new Error('disconnect recovery timed out');
+      },
+    };
+
+    const manager = new VoiceManager({
+      config: DEFAULT_TTS_CONFIG,
+      dataDir: '.',
+      logger: { info() {}, warn() {} },
+      getClient: () => ({ guilds: { cache: new Map() } }) as never,
+    });
+    manager.getVoiceModule = () => fakeVoiceModule as never;
+
+    const fakeChannel = {
+      id: 'vc-1',
+      name: 'General',
+      guildId: 'g-1',
+      type: ChannelType.GuildVoice,
+      guild: { voiceAdapterCreator: () => ({}) },
+    };
+    const fakeMember = {
+      id: 'u-1',
+      voice: { channel: fakeChannel },
+      guild: {
+        members: {
+          me: {
+            voice: { channelId: 'vc-1', channel: fakeChannel },
+            permissionsIn: () =>
+              new PermissionsBitField([
+                PermissionsBitField.Flags.ViewChannel,
+                PermissionsBitField.Flags.Connect,
+                PermissionsBitField.Flags.Speak,
+              ]),
+          },
+        },
+      },
+    };
+
+    const p1 = manager.joinUserVc(fakeMember as never);
+    const p2 = manager.joinUserVc(fakeMember as never);
+    resolveReady();
+
+    await p1;
+    await assert.rejects(
+      () => p2,
+      (err: unknown) => err instanceof VoiceJoinError && err.code === 'already_in',
+    );
+    assert.equal(joinCount, 1);
+    assert.equal(manager.isConnected('g-1'), true);
+
+    // Simulate moderator kicking the bot: Disconnected -> entersState rejects -> destroy() -> cleaned up
+    const activeConn = createdConns[0];
+    assert.ok(activeConn);
+    activeConn.state.status = 'disconnected';
+    activeConn.emit('disconnected');
+    await new Promise((r) => setImmediate(r));
+    assert.equal(activeConn.state.status, 'destroyed');
+    assert.equal(manager.getConnection('g-1'), null);
+    assert.equal(manager.isConnected('g-1'), false);
   });
 });
