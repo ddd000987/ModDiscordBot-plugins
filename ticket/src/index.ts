@@ -49,6 +49,7 @@ import type { FormAnswer, PanelStyle, TicketMode } from './settings.ts';
 function buildTicketCommand() {
   return new SlashCommandBuilder()
     .setName('ticket')
+    .setNameLocalizations({ 'zh-TW': '工單' })
     .setDescription('Configure and manage support tickets')
     .setDescriptionLocalizations({ 'zh-TW': '設定與管理客服工單' })
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
@@ -56,11 +57,13 @@ function buildTicketCommand() {
     .addSubcommand((sub) =>
       sub
         .setName('setup')
+        .setNameLocalizations({ 'zh-TW': '初始設定' })
         .setDescription('Post the ticket panel and save initial settings')
         .setDescriptionLocalizations({ 'zh-TW': '發布開單面板並儲存設定' })
         .addChannelOption((opt) =>
           opt
             .setName('channel')
+            .setNameLocalizations({ 'zh-TW': '頻道' })
             .setDescription('Text channel to post the ticket panel in (default: current)')
             .setDescriptionLocalizations({ 'zh-TW': '發布開單面板的文字頻道（預設為目前頻道）' })
             .addChannelTypes(ChannelType.GuildText)
@@ -69,6 +72,7 @@ function buildTicketCommand() {
         .addChannelOption((opt) =>
           opt
             .setName('category')
+            .setNameLocalizations({ 'zh-TW': '類別' })
             .setDescription('Category for new ticket channels')
             .setDescriptionLocalizations({ 'zh-TW': '建立工單頻道的類別' })
             .addChannelTypes(ChannelType.GuildCategory)
@@ -77,6 +81,7 @@ function buildTicketCommand() {
         .addRoleOption((opt) =>
           opt
             .setName('support_role')
+            .setNameLocalizations({ 'zh-TW': '客服身份組' })
             .setDescription('Primary support staff role')
             .setDescriptionLocalizations({ 'zh-TW': '主要客服人員身分組' })
             .setRequired(false),
@@ -84,6 +89,7 @@ function buildTicketCommand() {
         .addStringOption((opt) =>
           opt
             .setName('mode')
+            .setNameLocalizations({ 'zh-TW': '模式' })
             .setDescription('Ticket creation mode')
             .setDescriptionLocalizations({ 'zh-TW': '工單建立模式' })
             .addChoices(
@@ -95,6 +101,7 @@ function buildTicketCommand() {
         .addBooleanOption((opt) =>
           opt
             .setName('form')
+            .setNameLocalizations({ 'zh-TW': '表單' })
             .setDescription('Require a modal form before opening a ticket')
             .setDescriptionLocalizations({ 'zh-TW': '開單前是否需填寫表單' })
             .setRequired(false),
@@ -102,6 +109,7 @@ function buildTicketCommand() {
         .addStringOption((opt) =>
           opt
             .setName('style')
+            .setNameLocalizations({ 'zh-TW': '樣式' })
             .setDescription('Panel style when multiple ticket types are configured')
             .setDescriptionLocalizations({ 'zh-TW': '多工單類型的面板樣式' })
             .addChoices(
@@ -114,6 +122,7 @@ function buildTicketCommand() {
     .addSubcommand((sub) =>
       sub
         .setName('settings')
+        .setNameLocalizations({ 'zh-TW': '設定' })
         .setDescription('Open the interactive ticket settings menu')
         .setDescriptionLocalizations({ 'zh-TW': '開啟互動式客服工單設定選單' }),
     )

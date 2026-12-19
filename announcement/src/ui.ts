@@ -30,6 +30,7 @@ const option = (name: keyof typeof en) => ({
 export const channels = [ChannelType.GuildText, ChannelType.GuildAnnouncement] as const;
 export const command = new SlashCommandBuilder()
   .setName('announce')
+  .setNameLocalizations({ 'zh-TW': '公告' })
   .setDescription(en.announce)
   .setDescriptionLocalizations(desc('announce'))
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
@@ -37,11 +38,13 @@ export const command = new SlashCommandBuilder()
   .addSubcommand((s) =>
     s
       .setName('create')
+      .setNameLocalizations({ 'zh-TW': '建立' })
       .setDescription(en.create)
       .setDescriptionLocalizations(desc('create'))
       .addChannelOption((o) =>
         o
           .setName('channel')
+          .setNameLocalizations({ 'zh-TW': '頻道' })
           .setDescription(en.channelOption)
           .setDescriptionLocalizations(desc('channelOption'))
           .addChannelTypes(...channels)
@@ -50,6 +53,7 @@ export const command = new SlashCommandBuilder()
       .addStringOption((o) =>
         o
           .setName('format')
+          .setNameLocalizations({ 'zh-TW': '格式' })
           .setDescription(en.format)
           .setDescriptionLocalizations(desc('format'))
           .addChoices(option('plain'), option('card')),
@@ -57,44 +61,68 @@ export const command = new SlashCommandBuilder()
       .addStringOption((o) =>
         o
           .setName('style')
+          .setNameLocalizations({ 'zh-TW': '樣式' })
           .setDescription(en.style)
           .setDescriptionLocalizations(desc('style'))
           .addChoices(...Object.keys(colors).map((k) => option(k as keyof typeof colors))),
       )
       .addStringOption((o) =>
-        o.setName('template').setDescription(en.template).setDescriptionLocalizations(desc('template')),
+        o
+          .setName('template')
+          .setNameLocalizations({ 'zh-TW': '範本' })
+          .setDescription(en.template)
+          .setDescriptionLocalizations(desc('template')),
       ),
   )
   .addSubcommand((s) =>
     s
       .setName('manage')
+      .setNameLocalizations({ 'zh-TW': '管理' })
       .setDescription(en.manage)
       .setDescriptionLocalizations(desc('manage'))
-      .addStringOption((o) => o.setName('id').setDescription('ID').setRequired(true)),
+      .addStringOption((o) =>
+        o
+          .setName('id')
+          .setNameLocalizations({ 'zh-TW': '編號' })
+          .setDescription('ID')
+          .setRequired(true),
+      ),
   )
   .addSubcommand((s) =>
     s
       .setName('list')
+      .setNameLocalizations({ 'zh-TW': '列表' })
       .setDescription(en.list)
       .setDescriptionLocalizations(desc('list'))
       .addStringOption((o) =>
         o
           .setName('status')
+          .setNameLocalizations({ 'zh-TW': '狀態' })
           .setDescription(en.filter)
           .setDescriptionLocalizations(desc('filter'))
           .addChoices(...states.map(option)),
       ),
   )
   .addSubcommand((s) =>
-    s.setName('templates').setDescription(en.templates).setDescriptionLocalizations(desc('templates')),
+    s
+      .setName('templates')
+      .setNameLocalizations({ 'zh-TW': '範本列表' })
+      .setDescription(en.templates)
+      .setDescriptionLocalizations(desc('templates')),
   )
   .addSubcommand((s) =>
     s
       .setName('timezone')
+      .setNameLocalizations({ 'zh-TW': '時區' })
       .setDescription(en.timezone)
       .setDescriptionLocalizations(desc('timezone'))
       .addStringOption((o) =>
-        o.setName('zone').setDescription('Asia/Taipei').setRequired(true).setMaxLength(64),
+        o
+          .setName('zone')
+          .setNameLocalizations({ 'zh-TW': '時區' })
+          .setDescription('Asia/Taipei')
+          .setRequired(true)
+          .setMaxLength(64),
       ),
   )
   .toJSON();

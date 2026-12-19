@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.4
+
+- Slash command, subcommand and option names now follow the user's Discord language (English or Traditional Chinese), like their descriptions.
+
+---
+
+- 斜線指令、子指令和選項名稱現在會跟說明文字一樣，依使用者的 Discord 語言顯示英文或繁體中文。
+
 ## 1.0.3
 
 **Action required:** enable the **Message Content Intent** for your bot in the Discord Developer Portal (**Bot** → **Privileged Gateway Intents**) before updating. Without it, the bot cannot log in.

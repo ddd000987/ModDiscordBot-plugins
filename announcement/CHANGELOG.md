@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+- Slash command, subcommand and option names now follow the user's Discord language (English or Traditional Chinese), like their descriptions.
+
+---
+
+- 斜線指令、子指令和選項名稱現在會跟說明文字一樣，依使用者的 Discord 語言顯示英文或繁體中文。
+
 ## 1.0.0
 
 - Create and preview announcements, share templates and choose role notifications.

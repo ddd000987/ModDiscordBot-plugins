@@ -23,6 +23,7 @@ const desc = (key: keyof typeof en) => [en[key], { 'zh-TW': zhTW[key] }] as cons
 export function command() {
   const data = new SlashCommandBuilder()
     .setName('poll')
+    .setNameLocalizations({ 'zh-TW': '投票' })
     .setContexts(InteractionContextType.Guild)
     .setDescription(en.command)
     .setDescriptionLocalizations(desc('command')[1]);
@@ -30,11 +31,13 @@ export function command() {
     .addSubcommand((s) =>
       s
         .setName('create')
+        .setNameLocalizations({ 'zh-TW': '建立' })
         .setDescription(en.create)
         .setDescriptionLocalizations(desc('create')[1])
         .addChannelOption((o) =>
           o
             .setName('channel')
+            .setNameLocalizations({ 'zh-TW': '頻道' })
             .setDescription(en.channel)
             .setDescriptionLocalizations(desc('channel')[1])
             .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
@@ -43,6 +46,7 @@ export function command() {
         .addStringOption((o) =>
           o
             .setName('mode')
+            .setNameLocalizations({ 'zh-TW': '模式' })
             .setDescription(en.mode)
             .setDescriptionLocalizations(desc('mode')[1])
             .setRequired(true)
@@ -58,27 +62,35 @@ export function command() {
     .addSubcommand((s) =>
       s
         .setName('manage')
+        .setNameLocalizations({ 'zh-TW': '管理' })
         .setDescription(en.manage)
         .setDescriptionLocalizations(desc('manage')[1])
         .addStringOption((o) =>
           o
             .setName('id')
+            .setNameLocalizations({ 'zh-TW': '編號' })
             .setDescription(en.id)
             .setDescriptionLocalizations(desc('id')[1])
             .setRequired(true),
         ),
     )
     .addSubcommand((s) =>
-      s.setName('list').setDescription(en.list).setDescriptionLocalizations(desc('list')[1]),
+      s
+        .setName('list')
+        .setNameLocalizations({ 'zh-TW': '列表' })
+        .setDescription(en.list)
+        .setDescriptionLocalizations(desc('list')[1]),
     )
     .addSubcommand((s) =>
       s
         .setName('settings')
+        .setNameLocalizations({ 'zh-TW': '設定' })
         .setDescription(en.settings)
         .setDescriptionLocalizations(desc('settings')[1])
         .addStringOption((o) =>
           o
             .setName('zone')
+            .setNameLocalizations({ 'zh-TW': '時區' })
             .setDescription(en.zone)
             .setDescriptionLocalizations(desc('zone')[1])
             .setRequired(true),

@@ -1,6 +1,6 @@
 {
   "id": "poll",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "main": "index.js",
   "apiVersion": 1,
   "author": "ModDiscordBot",
